@@ -1,6 +1,6 @@
 # 玩家组织公共素材
 
-[公共素材库](../README.md) · [发布与审核方案](../../docs/development/community-assets.md) · [当前进度](../../docs/status/assets.md)
+[公共素材库](../README.md) · [发布与审核方案](../../docs/development/assets/community-assets.md)
 
 成员代表公共组织提交获授权的公共作品。按[国家与政府](countries/README.md)、[城市](cities/README.md)、[社区](communities/README.md)分区。目前只有说明文件，未开放投稿、自动合并或链上登记。旧版示例见[系统模板](../system/templates/README.md)。
 
