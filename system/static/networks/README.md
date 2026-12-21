@@ -1,5 +1,5 @@
-# 网络图标
+# Network icons
 
-仅维护公开的网络标识。网络身份、节点地址和链校验逻辑不放在图片目录。
+Public network marks only. Keep chain identity, node addresses and verification logic outside this directory.
 
-[上级目录](../README.md) · [开发约定](../../../AGENTS.md)
+[Parent guide](../README.md) · [Contributor instructions](../../../AGENTS.md)

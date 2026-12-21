@@ -1,5 +1,5 @@
-# 城市素材预留区
+# City assets
 
-城市授权的市徽、公共建筑及公共设施。不得提交私人住宅或室内陈设。
+Reserved for authorized municipal crests, public buildings and facilities. Exclude private homes and interiors. The future layout is `cities/<world-id>/<stable-organization-id>/v<version>/`. Submissions are closed.
 
-未来路径为 `cities/<世界编号>/<组织稳定编号>/v<版本>/`。当前仅预留入口，遵循[组织投稿边界](../README.md)。
+[Parent guide](../README.md) · [Contributor instructions](../../AGENTS.md)

@@ -1,5 +1,5 @@
-# 公共材质
+# Shared materials
 
-surfaces.ts 将稳定的基础材质编号映射为外观颜色。更换表现不得改变建筑结构。
+[surfaces.ts](surfaces.ts) maps stable material IDs to colors. Preserve building structure when changing the palette. See the [asset guide](../../README.md).
 
-[公共素材库](../../README.md)
+[Parent guide](../README.md) · [Contributor instructions](../../AGENTS.md)

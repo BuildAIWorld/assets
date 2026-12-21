@@ -1,5 +1,5 @@
-# 国家与政府素材预留区
+# Country and government assets
 
-国家授权的旗帜、国徽、护照版式和政府公共建筑。政府机构的公共素材归入所属国家授权范围。当前无正式国家，禁止用示例名称占位。
+Reserved for authorized flags, national emblems, passport layouts and public government buildings. Agencies use their country's authorization. No country is officially established. Never reserve directories with example names. The future layout is `countries/<world-id>/<stable-organization-id>/v<version>/`. Submissions are closed.
 
-未来路径为 `countries/<世界编号>/<组织稳定编号>/v<版本>/`。当前仅预留入口，遵循[组织投稿边界](../README.md)。
+[Parent guide](../README.md) · [Contributor instructions](../../AGENTS.md)

@@ -1,5 +1,5 @@
-# 开发团队维护的示例
+# Developer examples
 
-当前提供旧版[护照示例](passport/README.md)。未来可加入国旗、国徽和城市模板。示例仅用于展示或作为创作起点。组织正式发布须另外授权。
+[Legacy passports](passport/README.md) are examples and starting points. Future examples may include flags, emblems and city templates. Official publication requires separate organization authorization.
 
-[系统素材索引](../README.md)
+[Parent guide](../README.md) · [Contributor instructions](../../AGENTS.md)

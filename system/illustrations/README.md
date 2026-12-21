@@ -1,7 +1,7 @@
-# 系统插画
+# System illustrations
 
-[BirthplaceThumbnail.tsx](BirthplaceThumbnail.tsx) 绘制出生地缩略图，[Contours.tsx](Contours.tsx) 绘制居民证等高线，[Panorama.tsx](Panorama.tsx) 绘制账户山景。仅输出 SVG。个人信息、授权和交互留在客户端。
+[BirthplaceThumbnail.tsx](BirthplaceThumbnail.tsx), [Contours.tsx](Contours.tsx) and [Panorama.tsx](Panorama.tsx) produce SVG for birthplace previews, resident card contours and account mountain views. Personal data, authorization and interaction stay in the client.
 
-Council 的[羽笔与卷轴](quill.svg)和[日轮与圣殿](temple.svg)分别用于公众和项目议事厅。只包含图形。五语标签、路由、动画与紧凑布局由客户端处理。更新后复制到 council/src 下的同名文件并用 cmp 核对。
+[Quill and scroll](quill.svg) marks the public Council. [Sun and temple](temple.svg) marks the project Council. The client handles labels in five languages, routing, animation and compact layouts. Copy updated artwork to the same filenames in `council/src` and compare with `cmp`.
 
-[系统素材索引](../README.md)
+[Parent guide](../README.md) · [Contributor instructions](../../AGENTS.md)

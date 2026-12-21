@@ -1,5 +1,5 @@
-# 场景特效
+# Scene effects
 
-[tide.ts](tide.ts)、[mist.ts](mist.ts)、[expedition.ts](expedition.ts) 分别提供海潮、边界雾与探索底图着色器。[particles.ts](particles.ts) 绘制泡沫、烟和火星。[ceremony.ts](ceremony.ts) 绘制出生展台、星光、光圈和角色投影。着色器编译、材质绑定和更新由[前端](https://github.com/BuildAIWorld/web/blob/main/src/engine/official/README.md)负责。
+[tide.ts](tide.ts), [mist.ts](mist.ts) and [expedition.ts](expedition.ts) provide tide, boundary fog and exploration background shaders. [particles.ts](particles.ts) draws foam, smoke and sparks. [ceremony.ts](ceremony.ts) draws the birth platform, starlight, rings and character shadows. The [client](https://github.com/BuildAIWorld/web/blob/main/src/engine/official/README.md) compiles shaders, binds materials and drives updates.
 
-[系统素材索引](../README.md)
+[Parent guide](../README.md) · [Contributor instructions](../../AGENTS.md)

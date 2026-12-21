@@ -1,5 +1,5 @@
-# Solara 示例
+# Solara example
 
-旧版护照的三张公开 SVG。此目录不代表新世界已建国。
+Three public SVGs for a legacy passport. This example does not establish a country in the new world.
 
-[护照样例](../README.md)
+[Parent guide](../README.md) · [Contributor instructions](../../../../AGENTS.md)

@@ -1,5 +1,5 @@
-# 交通工具
+# Vehicles
 
-[sail.ts](sail.ts) 绘制导航场景中的帆船并描述航线与起伏。航行动画由客户端驱动，不记录玩家位置或改变通勤费用。
+[sail.ts](sail.ts) draws navigation sailboats and defines their routes and bobbing. The client animates them without recording player positions or changing travel fees.
 
-[系统素材索引](../README.md)
+[Parent guide](../README.md) · [Contributor instructions](../../AGENTS.md)

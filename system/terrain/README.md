@@ -1,21 +1,25 @@
-# 地形外观
+# Terrain artwork
 
-[parcel.ts](parcel.ts) 绘制近景地表与地块接缝，[expedition.ts](expedition.ts) 绘制探索浮岛与地貌，[relief.ts](relief.ts) 绘制局部立体预览。[appearance.ts](appearance.ts) 共享配色和微缩树石布局。[atlas.ts](atlas.ts) 保存导航示意图的岸线、河流和道路，[peaks.ts](peaks.ts) 绘制山脊。树矿近景见 [resources](../resources/README.md)。不得决定地貌、产权或储量。
+[parcel.ts](parcel.ts) draws close ground and seams. [expedition.ts](expedition.ts) draws exploration islands and landforms. [relief.ts](relief.ts) draws local previews. [appearance.ts](appearance.ts) shares palettes and miniature tree and rock layouts. [atlas.ts](atlas.ts) holds illustrative coasts, rivers and roads. [peaks.ts](peaks.ts) draws navigation ridges. See [resources](../resources/README.md) for close trees and ore. Never determine landforms, ownership or stock here.
 
-[系统素材索引](../README.md)
+Previews and exploration islands share [inventory trees](../resources/README.md). Previews use the base outline. Exploration selects the distant shape using original coordinates. Preserve ground, ore, shadows and regional detail when changing species.
 
-局部预览与探索浮岛的库存树木共用[树木定义](../resources/README.md)。预览读基础轮廓，探索使用原始地块坐标选择远景轮廓。更换品种只影响树木，地表、矿石、阴影与区域细节保留原色。
+[appearance.ts](appearance.ts) provides `Landscape`, `groundAt` and `rockAt`. Use [ground data](ground.json) only at known elevations 1 and 2. Read public surfaces at the original coordinates. Default to grass and use soil for prepared plots. Prefer available snow, wet, seasonal and base palettes in that order. Walking uses grass height, patches and flowers but omits tufts on snow, soil and sand. Previews and exploration share ground color, shadow and ore selection. Keep elevation, preparation and ownership detail. Use built-in art when catalogs are absent.
 
-[appearance.ts](appearance.ts) 提供 Landscape、groundAt 与 rockAt。只对已知高程 1、2 使用[地表数据](ground.json)，按原坐标查宿主公开地表，未指定用草地，已整地用泥土。依次选已有雪色、湿色、季节色、基础色。漫游用草高、斑块与花色，雪面、泥土和沙地省略草丛。预览与探索复用底色、阴影和矿石选择，保留原地形高低、整地和权属细节。缺少清单沿用各自内置画法。
+<a id="已揭晓地块的山体"></a>
 
-## 已揭晓地块的山体
+## Mountains on revealed plots
 
-[mountains.ts](mountains.ts) 的 mountainAt 从 Landscape.mountains 按已揭晓、未整地的原始高程 3 或 4 选取[山体数据](../../schemas/README.md#山体与坡面积雪)。按原始坐标和 ID 稳定选种，依次取湿润、季节、基础色组。只有 slopeSnow 为真时覆盖雪线以上的岩面。未提供山体组时其他组仍可生效。
+[mountains.ts](mountains.ts) uses `mountainAt` to select [mountains](../../schemas/README.md#mountains-and-slope-snow) from `Landscape.mountains` on revealed, unprepared plots at original elevation 3 or 4. Select by original coordinates and ID. Prefer wet, seasonal and base palettes in that order. Cover rock above the snow line only with `slopeSnow`. Other groups work without mountains.
 
-drawPeak 将同一峰形沿雪线分段，雪前后复用相同轮廓。局部预览显示岩层，岛屿、探索详细层与近景碎岩最多六个侧面，探索简化层只取底色。rockFloor 绘制低碎岩、斑纹与分层侧壁，保留漫游地面和边界。mountainSymbol 复用峰顶比例和雪线。导航装饰山脊由 peaks.ts 单独维护。
+`drawPeak` splits a fixed outline at the snow line. Local previews show strata. Islands, detailed exploration and close rubble use up to six sides. Simplified exploration uses base color. `rockFloor` draws low rubble, markings and layered walls while preserving walking surfaces and boundaries. `mountainSymbol` reuses peak proportions and snow line. `peaks.ts` maintains decorative navigation ridges independently.
 
-## 水域与冰雪覆盖
+<a id="水域与冰雪覆盖"></a>
 
-[water.ts](water.ts) 的 waterAt 只为已揭晓、整数高程 0 至 −3 的水域选取 Landscape.water 中的[水面样式](../../schemas/README.md#水域与冰雪覆盖)。以原坐标读取 waterStyle，缺省或未命中时取 default。高程控制深浅，季节色缺失时取基础色。无水域组时保留原绘图。
+## Water, ice and snow
 
-drawWater 和 waterSymbol 按原坐标稳定生成静态波纹和不规则冰片。近景最多 25 片，简化绘图最多 6 片。waterIce 从 0 增至 10000 时逐步铺满水面，达到 1000 才在冰片内部绘制 iceSnow。满冰时省去波纹。漫游、地块预览与探索详细层使用分层图元，探索简化层只取汇总色。冰雪不改地块高度、拾取和通行。
+[water.ts](water.ts) uses `waterAt` to select [styles](../../schemas/README.md#water-ice-and-snow) from `Landscape.water` for revealed water at integer elevations 0 through −3. Read `waterStyle` at original coordinates, falling back to `default`. Elevation sets depth shading. Missing seasonal colors use the base palette. Without a water group keep built-in art.
+
+`drawWater` and `waterSymbol` use original coordinates for stable ripples and irregular ice fragments, up to 25 close or 6 simplified. `waterIce` ranges from 0 to 10000. Draw `iceSnow` inside ice only from 1000 onward. Omit waves at full ice. Walking, plot preview and detailed exploration use layered primitives. Simplified exploration uses aggregate color. Preserve height, picking and passability.
+
+[Parent guide](../README.md) · [Contributor instructions](../../AGENTS.md)

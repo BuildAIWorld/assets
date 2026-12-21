@@ -1,5 +1,5 @@
-# 大陆专属素材预留区
+# Continent-specific artwork
 
-未来按稳定世界编号保存开发团队维护的专属外观。现有大陆导航图见 [scenes](../scenes/README.md) 和 [terrain](../terrain/README.md)。不收录未揭晓地形、私有种子或状态快照。
+Reserved for developer-maintained art keyed by stable world ID. Existing navigation art lives in [scenes](../scenes/README.md) and [terrain](../terrain/README.md). Exclude hidden terrain, private seeds and state snapshots.
 
-[系统素材索引](../README.md)
+[Parent guide](../README.md) · [Contributor instructions](../../AGENTS.md)

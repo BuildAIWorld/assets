@@ -1,5 +1,5 @@
-# 社区素材预留区
+# Community assets
 
-玩家社区授权的徽记、公共活动场景和共享设施。成员作品须先明确公共归属，个人作品不得随包发布。
+Reserved for authorized emblems, public event scenes and shared facilities. Confirm public ownership of contributed work before inclusion. Personal work stays private. The future layout is `communities/<world-id>/<stable-organization-id>/v<version>/`. Submissions are closed.
 
-未来路径为 `communities/<世界编号>/<组织稳定编号>/v<版本>/`。当前仅预留入口，遵循[组织投稿边界](../README.md)。
+[Parent guide](../README.md) · [Contributor instructions](../../AGENTS.md)
