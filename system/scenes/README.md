@@ -9,3 +9,5 @@ The optional fourth `terrain` argument collects cottage positions and scales. Wh
 [island.ts](island.ts) renders explored input. Its `landscape` accepts optional [ground styles](../terrain/README.md) and prepared coordinates. Recolor only known plains. Never infer heights, decorative forests, water or hidden areas from styles. Draw [simplified ridges](../terrain/README.md#mountains-on-revealed-plots) with local offsets and [water and ice](../terrain/README.md#water-ice-and-snow) at original coordinates. Preserve the height table, picking, flags and inventory positions.
 
 [Parent guide](../README.md) · [Contributor instructions](../../AGENTS.md)
+
+[valley.ts](valley.ts) draws the gateway river, bridge, wood and separate cottage layers. [planet.ts](planet.ts) adds a tessellated sea, outlying islands and high clouds. The bridge runs along X at Z = 0 and anchors the website’s projection. Leave the road and bridge clear. Keep foreground vegetation low for the camera. The website maintains a public snapshot using its test/sync-art.mjs and supplies motion and GPU resources.
