@@ -8,6 +8,6 @@
 | 探索与局部预览 | [浮岛](../terrain/expedition.ts)、[立体预览](../terrain/relief.ts)、[出生地](../illustrations/BirthplaceThumbnail.tsx) |
 | 平面地图与实验沙盘 | [maps](../maps/README.md) |
 
-仅改变外观。资源剩余量由玩法数据给出，[采集交互](../../../frontend/src/engine/parcelLayout.ts)负责槽位与已采节点的对应。
+仅改变外观。资源剩余量由玩法数据给出，[采集交互](../../../web/src/engine/parcelLayout.ts)负责槽位与已采节点的对应。
 
 [系统素材索引](../README.md)

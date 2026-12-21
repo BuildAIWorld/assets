@@ -1,6 +1,6 @@
 # 系统素材索引
 
-[公共素材库](../README.md) · [前端渲染适配](../../frontend/src/engine/README.md)
+[公共素材库](../README.md) · [前端渲染适配](../../web/src/engine/README.md)
 
 由开发团队维护。这里的绘图代码随客户端发布，按核心代码评审。不得引用钱包、链 SDK、前端应用状态、组织投稿包或私人数据。正式组织素材另走[组织流程](../organizations/README.md)。
 
