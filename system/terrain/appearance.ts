@@ -1,3 +1,37 @@
+import type { Environment, Ground, Rock, Mountain, Water } from '@myaiworld/assets/schemas/landscape.mjs'
+import { varietyAt } from '../resources/variety.js'
+
+export interface Landscape {
+  readonly water?: ReadonlyMap<string, Water>
+  readonly mountains?: readonly { id: string; model: Mountain }[]
+  readonly ground?: Ground
+  readonly rocks?: readonly { id: string; model: Rock }[]
+  readonly environment?: ReadonlyMap<string, Environment>
+}
+
+export function groundAt(
+  style: Landscape | undefined,
+  plot: { x: number; z: number; elevation: number; prepared?: boolean },
+) {
+  if (!style?.ground || (plot.elevation !== 1 && plot.elevation !== 2)) return
+  const state = style.environment?.get(plot.x + ',' + plot.z)
+  const surface = plot.prepared ? 'soil' : (state?.surface ?? 'grass')
+  const palette = style.ground[surface]
+  const snow = state?.groundSnow ? palette.snow : undefined
+  const wet = state?.wet ? palette.wet : undefined
+  const season = state?.season ? palette[state.season] : undefined
+  return {
+    surface,
+    colors: snow ?? wet ?? season ?? palette.base,
+    snow: !!snow,
+    height: style.ground.grassHeight / 1000,
+  }
+}
+
+export function rockAt(style: Landscape | undefined, plot: { x: number; z: number }) {
+  return style?.rocks && varietyAt(style.rocks, plot)?.model
+}
+
 // Renderers only need public terrain fields.
 export type TerrainPlot = {
   id: number

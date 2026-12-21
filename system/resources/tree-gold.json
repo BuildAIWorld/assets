@@ -1,0 +1,6 @@
+{
+  "format": "tree-palette/1",
+  "id": "wood-tree",
+  "base": ["#765035", "#805638", "#b65f2b", "#ef942e", "#ffab3b", "#ffcc48"],
+  "views": {}
+}

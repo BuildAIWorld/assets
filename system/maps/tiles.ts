@@ -1,4 +1,15 @@
-import { terrain, hash, type TerrainPlot } from '../terrain/appearance.js'
+import { waterAt, waterSymbol } from '../terrain/water.js'
+import { mountainAt, mountainSymbol } from '../terrain/mountains.js'
+import { treeAt, drawTreeSymbol } from '../resources/treeModel.js'
+import { builtInTree, treePalette, type TreeAppearance } from '../resources/trees.js'
+import {
+  groundAt,
+  rockAt,
+  type Landscape,
+  terrain,
+  hash,
+  type TerrainPlot,
+} from '../terrain/appearance.js'
 export function drawTile(
   g: CanvasRenderingContext2D,
   p: TerrainPlot,
@@ -6,8 +17,16 @@ export function drawTile(
   b: number,
   r: number,
   owned: boolean,
+  style: TreeAppearance = builtInTree,
+  land?: Landscape,
 ) {
-  g.fillStyle = terrain(p)
+  const waterStyle = waterAt(land, p)
+  const slope = mountainAt(land, p)
+  g.fillStyle =
+    (r < 17 ? waterStyle?.summary : waterStyle?.base) ??
+    slope?.colors[0] ??
+    groundAt(land, p)?.colors[0] ??
+    terrain(p)
   g.fillRect(a, b, r - 0.7, r - 0.7)
   g.fillStyle = '#ffffff20'
   g.fillRect(a, b, r, 2)
@@ -26,9 +45,13 @@ export function drawTile(
   if (p.prepared) {
     g.fillStyle = '#ffd789'
     for (let j = 0; j < 5; j++) g.fillRect(0.14, 0.16 + 0.14 * j, 0.72, 0.05)
+  } else if (waterStyle) {
+    waterSymbol(g, waterStyle)
   } else if (p.elevation <= 0) {
     g.fillStyle = '#bbf9ff9c'
     for (let j = 0; j < 5; j++) g.fillRect(0.08 + 0.6 * hash(p.id, j), 0.14 + 0.16 * j, 0.2, 0.028)
+  } else if (slope) {
+    mountainSymbol(g, slope)
   } else if (p.elevation >= 3) {
     triangle(0.38, 0.75, 0.28, 0.45, '#617a86')
     triangle(0.62, 0.78, 0.32, 0.6, '#446780')
@@ -40,6 +63,8 @@ export function drawTile(
     g.fill()
     triangle(0.62, 0.39, 0.11, 0.21, '#f4ffff')
   } else {
+    const selected = p.wood > 0 ? treeAt(style, p) : undefined
+    const [trunk, , low, mid, , tip] = treePalette(style, 'map')
     for (let i = 0; i < Math.min(6, Math.ceil(p.wood / 4)); i++) {
       const x = 0.2 + 0.6 * hash(p.x + i, p.z),
         z = 0.4 + 0.44 * hash(p.z - i, p.x)
@@ -47,11 +72,34 @@ export function drawTile(
       g.beginPath()
       g.ellipse(x + 0.04, z, 0.14, 0.053, 0, 0, Math.PI * 2)
       g.fill()
-      g.fillStyle = '#765333'
+      if (selected) {
+        drawTreeSymbol(g, selected.model, x, z)
+        continue
+      }
+      g.fillStyle = trunk
       g.fillRect(x - 0.018, z - 0.07, 0.036, 0.1)
-      triangle(x, z, 0.13, 0.32, '#175e50')
-      triangle(x, z - 0.1, 0.105, 0.24, '#2f8860')
-      triangle(x, z - 0.175, 0.073, 0.18, '#63b569')
+      triangle(x, z, 0.13, 0.32, low)
+      triangle(x, z - 0.1, 0.105, 0.24, mid)
+      triangle(x, z - 0.175, 0.073, 0.18, tip)
+    }
+    const rock = p.ore > 0 && rockAt(land, p)
+    if (rock) {
+      const w = (0.24 * rock.width) / 1000
+      g.fillStyle = rock.colors[0]
+      g.beginPath()
+      g.ellipse(0.74, 0.79, w / 2, 0.09, 0, 0, Math.PI * 2)
+      g.fill()
+      triangle(0.74, 0.79, w, 0.16, rock.colors[1])
+      if (rock.crystal) {
+        triangle(0.73, 0.77, 0.14, (0.24 * rock.crystal) / 1000, rock.colors[2])
+        triangle(
+          0.73,
+          0.77 - (0.12 * rock.crystal) / 1000,
+          0.07,
+          (0.12 * rock.crystal) / 1000,
+          rock.colors[3],
+        )
+      }
     }
   }
   if (owned) {

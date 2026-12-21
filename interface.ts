@@ -1,0 +1,6 @@
+export { portraitArt } from './system/characters/portraits.js'
+export { BirthplaceThumbnail } from './system/illustrations/BirthplaceThumbnail.js'
+export { Contours } from './system/illustrations/Contours.js'
+export { Panorama } from './system/illustrations/Panorama.js'
+export { Ink } from './system/templates/passport/Ink.js'
+export { artwork, type PassportArt } from './system/templates/passport/artwork.js'

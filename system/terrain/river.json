@@ -1,0 +1,9 @@
+{
+  "format":"water/1",
+  "pattern":"stream",
+  "density":11,
+  "length":1180,
+  "palette":{"base":["#41c3a2","#116674","#198274","#6fdcbc","#e0fff4"],"spring":["#5cccb7","#227e87","#208e88","#95e6c9","#e7fff9"],"summer":["#28b694","#126e76","#0c877f","#65dbbb","#d1fff7"],"autumn":["#82b490","#306e70","#478a72","#a3d9ae","#fff7d7"],"winter":["#65a6ae","#315b74","#497b91","#94c6d2","#e8f8ff"]},
+  "ice":["#5e99a4","#97cfcc","#c5ebe8"],
+  "snow":["#c5e4f5","#f7fcff"]
+}

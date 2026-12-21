@@ -1,0 +1,13 @@
+{
+  "format":"landscape/1","kind":"ground","grassHeight":1050,
+  "grass":{
+    "base":["#78b763","#6ea95b","#94c868","#518e47","#c3d973","#fff0b7","#ffaf44"],
+    "spring":["#8dc968","#7fba63","#b5d778","#549c49","#d5ed81","#fff7de","#fcae92"],
+    "autumn":["#c79a50","#b38945","#e0b469","#937039","#ecc373","#fce5ac","#ee953e"],
+    "winter":["#99ac87","#859a7a","#b4bb9b","#708069","#b1ba90","#d2cfac","#b8a88a"],
+    "wet":["#438965","#3d7754","#609b72","#2b6542","#88bd76","#e8ebcc","#f8aa42"],
+    "snow":["#e3f3f8","#c5e0ed","#f4fbff","#b2cfdf","#f5fbff","#f4ffff","#daeff9"]
+  },
+  "soil":{"base":["#b9815d","#956348","#d8a675"],"wet":["#775040","#513a32","#966a55"],"snow":["#e5eff3","#c1d5dc","#f7fbfa"]},
+  "sand":{"base":["#e7c27a","#cea667","#fbe1a5"],"wet":["#bd945d","#a67e50","#dbb984"],"snow":["#edf3ef","#cddcd6","#f6fcfc"]}
+}

@@ -1,0 +1,9 @@
+{
+  "format":"water/1",
+  "pattern":"swell",
+  "density":8,
+  "length":1250,
+  "palette":{"base":["#1977ad","#163978","#123d76","#298ac1","#a4e8ff"],"winter":["#386c97","#1b345a","#274b77","#578faf","#c6e1ee"]},
+  "ice":["#376793","#77afcf","#a7d8ee"],
+  "snow":["#c5e4f5","#f7fcff"]
+}

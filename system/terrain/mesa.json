@@ -1,0 +1,11 @@
+{
+  "format":"mountain/1","height":760,"summit":615,"layers":5,"facets":6,
+  "snowLine":650,"snow":["#c9d8eb","#fffaf1"],
+  "palette":{
+    "base":["#d39865","#793a38","#b85e3b","#f5b873"],
+    "spring":["#ce9f6b","#7f4140","#bd6646","#fac481"],
+    "autumn":["#cd7649","#6e322d","#b74824","#f9a747"],
+    "winter":["#ac897d","#6d4147","#925451","#d5a492"],
+    "wet":["#9a593d","#582c30","#8f422e","#ce8148"]
+  }
+}

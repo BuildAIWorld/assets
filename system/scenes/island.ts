@@ -1,3 +1,6 @@
+import { waterAt, drawWater } from '../terrain/water.js'
+import { mountainAt, drawPeak } from '../terrain/mountains.js'
+import { groundAt, type Landscape } from '../terrain/appearance.js'
 import { randomSource } from '../random.js'
 import { key } from '@myaiworld/game-core'
 import type { Cell, Plot } from '@myaiworld/protocol'
@@ -12,6 +15,8 @@ export function landscape(
     plots?: readonly Pick<Plot, 'x' | 'z' | 'private' | 'elevation'>[]
   },
   drawStructure: DrawStructure,
+  land?: Landscape,
+  prepared?: ReadonlySet<string>,
 ) {
   const sunny = world.region === 'solara'
   const rand = randomSource(sunny ? 51232 : 24680)
@@ -62,7 +67,21 @@ export function landscape(
               : sunny
                 ? '#e6ba68'
                 : '#99ce61'
-      g.box(x, -0.08, z, 1, y + 0.08, 1, paint)
+      const origin = { ...plot, prepared: prepared?.has(key(cell)) }
+      const waterStyle = waterAt(land, origin)
+      const ground = groundAt(land, origin)
+      const slope = mountainAt(land, origin)
+      g.box(
+        x,
+        -0.08,
+        z,
+        1,
+        y + 0.08,
+        1,
+        waterStyle?.base ?? slope?.colors[0] ?? ground?.colors[0] ?? paint,
+      )
+      if (waterStyle) drawWater(g, waterStyle, x, y, z)
+      if (slope) drawPeak(g, slope, x + 0.248, y, z + 0.23, 0.42, 0.48)
       if (plot.private) {
         g.box(x - 0.34, y, z - 0.31, 0.035, 0.56, 0.035, '#684936')
         g.box(x - 0.21, y + 0.36, z - 0.31, 0.26, 0.17, 0.025, '#eb5938')

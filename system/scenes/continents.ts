@@ -31,6 +31,7 @@ export function terrain<G extends Geometry>(
   g: G,
   id: keyof typeof coast,
   drawStructure: DrawStructure,
+  place?: (x: number, y: number, z: number, scale: number) => void,
 ) {
   const ring = coast[id],
     locked = id !== 'Vara'
@@ -156,26 +157,11 @@ export function terrain<G extends Geometry>(
           b = z + dz + random() * 0.12,
           y = sandy([a, b]) ? 0.435 : 0.39
         g.tier(a + 0.04, y, b, 0.71, 0, 0.71, sandy([a, b]) ? '#d79d54' : '#80b957', 7, 0.69)
-        drawStructure(
-          {
-            tier: (u, v, w, d, h, t, c, n, r) =>
-              g.tier(
-                a + u * scale,
-                y + v * scale,
-                b + w * scale,
-                d * scale,
-                h * scale,
-                t * scale,
-                c,
-                n,
-                r,
-              ),
-          },
-          cottage,
-          0,
-          0,
-          0,
-        )
+        if (place) {
+          place(a, y, b, scale)
+          continue
+        }
+        drawCottage(g, drawStructure, cottage, a, y, b, scale)
       }
     }
     // Plank bridge, pier and striped beacon at the river mouth.
@@ -321,4 +307,35 @@ export function terrain<G extends Geometry>(
     }
   }
   return g
+}
+
+export function drawCottage(
+  g: Geometry,
+  drawStructure: DrawStructure,
+  plan: typeof cottage,
+  a: number,
+  y: number,
+  b: number,
+  scale: number,
+) {
+  drawStructure(
+    {
+      tier: (u, v, w, d, h, t, c, n, r) =>
+        g.tier(
+          a + u * scale,
+          y + v * scale,
+          b + w * scale,
+          d * scale,
+          h * scale,
+          t * scale,
+          c,
+          n,
+          r,
+        ),
+    },
+    plan,
+    0,
+    0,
+    0,
+  )
 }

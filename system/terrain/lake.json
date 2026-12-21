@@ -1,0 +1,9 @@
+{
+  "format":"water/1",
+  "pattern":"ripple",
+  "density":5,
+  "length":800,
+  "palette":{"base":["#70c5cd","#306e90","#3087a8","#91e2de","#ecffff"],"autumn":["#8badab","#416381","#417d8f","#b8d3c1","#fbf6dd"],"winter":["#7eacc4","#385579","#547e9b","#a4cbdc","#f0fdff"]},
+  "ice":["#5996b2","#94d3e4","#ccf2ff"],
+  "snow":["#c5e4f5","#f7fcff"]
+}
