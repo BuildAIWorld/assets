@@ -1,0 +1,20 @@
+.pass-icon,
+.portrait {
+  background: #146355;
+  color: #def8da;
+  box-shadow: inset 4px 0 #0b4943;
+}
+.account-card {
+  background: linear-gradient(120deg, #0c3342, #0d695c);
+}
+.account-card.solara {
+  background: linear-gradient(115deg, #673125, #ae5728);
+}
+.solara .panorama {
+  filter: sepia(0.93);
+}
+.pass-icon.solara {
+  background: #b4572f;
+  color: #ffebbd;
+  box-shadow: inset 4px 0 #904428;
+}

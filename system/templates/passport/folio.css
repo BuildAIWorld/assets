@@ -1,0 +1,30 @@
+.folio {
+  --passport-accent: #125452;
+  --passport-paper: #e1efe6;
+  --passport-ink: #143939;
+  --passport-muted: #3c6461;
+  --gold: #eed49e;
+}
+.folio[data-design='solara'] {
+  --passport-accent: #803444;
+  --passport-paper: #f8ecda;
+  --passport-ink: #4e2820;
+  --passport-muted: #844939;
+  --gold: #f1c892;
+}
+
+.folio[data-design='solara'] .id-head strong {
+  font:
+    600 4.25cqw/1 Arial,
+    sans-serif;
+  letter-spacing: 0.13em;
+  order: 1;
+}
+.folio[data-design='solara'] .id-photo {
+  order: 1;
+}
+.folio[data-design='solara'] .official {
+  transform: rotate(8deg);
+  order: -1;
+  width: 28%;
+}
