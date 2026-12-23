@@ -34,3 +34,13 @@ export function explorerPose(
     })
   }
 }
+
+// A small side-to-side shift above planted feet, blended out while walking.
+export function atlasRest(time: number) {
+  const weight = Math.sin(time * 1.35)
+  return {
+    lean: weight * 0.037,
+    look: Math.sin(time * 0.87) * 0.14,
+    lift: Math.sin(time * 2.6) * 0.017,
+  }
+}

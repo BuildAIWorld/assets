@@ -1,3 +1,4 @@
+import { cover, type Tenure } from '../maps/markers.js'
 import { waterAt, drawWater } from './water.js'
 import { mountainAt, drawPeak } from './mountains.js'
 import { treeAt, drawTreeModel } from '../resources/treeModel.js'
@@ -14,7 +15,7 @@ import {
   type TerrainPlot,
 } from './appearance.js'
 
-export type Area = { x: number; z: number; plot: TerrainPlot }[]
+export type Area = { x: number; z: number; plot: TerrainPlot; tenure?: Tenure }[]
 export function model<G extends Geometry>(
   g: G,
   tiles: Area,
@@ -22,7 +23,7 @@ export function model<G extends Geometry>(
   land?: Landscape,
 ) {
   const [trunk, , low, , , tip] = treePalette(style, 'relief')
-  for (const { x, z: row, plot: p } of tiles) {
+  for (const { x, z: row, plot: p, tenure } of tiles) {
     const z = -row,
       y = Math.max(0, p.elevation) * 0.17
     const water = p.elevation <= 0
@@ -47,7 +48,7 @@ export function model<G extends Geometry>(
       0.998,
       0.07,
       0.998,
-      waterStyle?.base ?? slope?.colors[0] ?? ground?.colors[0] ?? terrain(p),
+      cover(waterStyle?.base ?? slope?.colors[0] ?? ground?.colors[0] ?? terrain(p), tenure),
     )
     if (waterStyle) drawWater(g, waterStyle, x, y, z)
     else if (water) {
@@ -95,14 +96,16 @@ export function model<G extends Geometry>(
         g.box(d, y + 0.01, 0, 0.04, 0.025, 1, '#ffe589')
         g.box(0, y + 0.01, d, 1, 0.025, 0.04, '#ffe589')
       }
-      g.box(0, y, 0, 0.03, 1.46, 0.03, '#ffefac')
+    }
+    if (tenure === 'mine') {
+      g.box(x - 0.36, y, z + 0.36, 0.034, 1.17, 0.034, '#ffefac')
       g.face(
         [
-          [0, y + 1.46, 0],
-          [0.67, y + 1.31, 0],
-          [0, y + 1.14, 0],
+          [x - 0.36, y + 1.17, z + 0.36],
+          [x + 0.18, y + 1.03, z + 0.36],
+          [x - 0.36, y + 0.86, z + 0.36],
         ],
-        '#ff733d',
+        '#ff4329',
       )
     }
   }

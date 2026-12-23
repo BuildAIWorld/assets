@@ -23,3 +23,9 @@ Previews and exploration islands share [inventory trees](../resources/README.md)
 `drawWater` and `waterSymbol` use original coordinates for stable ripples and irregular ice fragments, up to 25 close or 6 simplified. `waterIce` ranges from 0 to 10000. Draw `iceSnow` inside ice only from 1000 onward. Omit waves at full ice. Walking, plot preview and detailed exploration use layered primitives. Simplified exploration uses aggregate color. Preserve height, picking and passability.
 
 [Parent guide](../README.md) · [Contributor instructions](../../AGENTS.md)
+
+The optional frost flag tints the selected ground palette below the snow layer. It never modifies catalog colors in place. The host selects water styles from public terrain classes.
+
+The optional fifth argument of `landscape` defaults to true. Pass false for walking views to omit survey dashes and stakes while preserving ground seams and terrain.
+
+[Relief](relief.ts) takes optional per-cell tenure from the host. Only mine gets a flag. The origin keeps a gold border regardless of title. Build the moving locator separately from the cached district. The assets root tests cover mixed titles.

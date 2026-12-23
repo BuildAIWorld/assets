@@ -2,7 +2,7 @@ export { cottage } from './system/buildings/house.js'
 export { villages } from './system/buildings/settlement.js'
 export { windmillBlades } from './system/buildings/windmill.js'
 export { drawExplorer } from './system/characters/explorer.js'
-export { explorerPose, limbOrder, type Gesture } from './system/characters/gestures.js'
+export { atlasRest, explorerPose, limbOrder, type Gesture } from './system/characters/gestures.js'
 export {
   contact,
   gullBody,
@@ -50,3 +50,7 @@ export { treeAt } from './system/resources/treeModel.js'
 export { groundAt, rockAt, type Landscape } from './system/terrain/appearance.js'
 export { mountainAt } from './system/terrain/mountains.js'
 export { waterAt } from './system/terrain/water.js'
+export { illumination, precipitationShader, type Weather } from './system/effects/weather.js'
+export { globeShader } from './system/effects/globe.js'
+export { locator, drawLocator, atlasSymbols, cover, type Tenure } from './system/maps/markers.js'
+export { drawSurvey, drawSurveyBurst, drawHourglass } from './system/maps/survey.js'

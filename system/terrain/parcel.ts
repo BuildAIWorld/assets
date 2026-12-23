@@ -20,7 +20,7 @@ const axes = [
 ] as const
 
 export const groundY = (p: Parcel) => (p.elevation <= 0 ? -0.36 : 0)
-export function landscape(g: Geometry, p: Parcel, neighbors: Parcel[], land?: Landscape) {
+export function landscape(g: Geometry, p: Parcel, neighbors: Parcel[], land?: Landscape, survey = true) {
   const x = p.dx,
     z = p.dz,
     y = groundY(p)
@@ -128,7 +128,7 @@ export function landscape(g: Geometry, p: Parcel, neighbors: Parcel[], land?: La
       )
     }
   }
-  if (x || z) return
+  if (x || z || !survey) return
   // Survey stakes stop at the boundary of a contiguous holding.
   for (const [sx, sz] of axes) {
     const joined = neighbors.some((q) => q.joined && q.dx === 16 * sx && q.dz === 16 * sz)

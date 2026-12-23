@@ -228,3 +228,5 @@ For standalone packing from this repository, omit the `assets/` prefix on tools 
 
 
 [Parent guide](../README.md) · [Contributor instructions](../AGENTS.md)
+
+The optional runtime field `Environment.frost` is a visual ground override. It does not change any downloadable catalog or its digest.

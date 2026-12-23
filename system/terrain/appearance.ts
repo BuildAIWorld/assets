@@ -1,4 +1,10 @@
-import type { Environment, Ground, Rock, Mountain, Water } from '@myaiworld/assets/schemas/landscape.mjs'
+import type {
+  Environment,
+  Ground,
+  Rock,
+  Mountain,
+  Water,
+} from '@myaiworld/assets/schemas/landscape.mjs'
 import { varietyAt } from '../resources/variety.js'
 
 export interface Landscape {
@@ -7,6 +13,20 @@ export interface Landscape {
   readonly ground?: Ground
   readonly rocks?: readonly { id: string; model: Rock }[]
   readonly environment?: ReadonlyMap<string, Environment>
+}
+
+function frostTint(hex: string) {
+  const c = parseInt(hex.slice(1), 16)
+  return (
+    '#' +
+    [213, 236, 255]
+      .map((channel, i) =>
+        Math.round(((c >> (16 - i * 8)) & 255) * 0.66 + channel * 0.34)
+          .toString(16)
+          .padStart(2, '0'),
+      )
+      .join('')
+  )
 }
 
 export function groundAt(
@@ -20,9 +40,10 @@ export function groundAt(
   const snow = state?.groundSnow ? palette.snow : undefined
   const wet = state?.wet ? palette.wet : undefined
   const season = state?.season ? palette[state.season] : undefined
+  const colors = wet ?? season ?? palette.base
   return {
     surface,
-    colors: snow ?? wet ?? season ?? palette.base,
+    colors: snow ?? (state?.frost ? (colors.map(frostTint) as unknown as typeof colors) : colors),
     snow: !!snow,
     height: style.ground.grassHeight / 1000,
   }

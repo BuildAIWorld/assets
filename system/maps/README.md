@@ -9,3 +9,11 @@
 - Draw [water and ice](../terrain/README.md#water-ice-and-snow) only for revealed water. At 17 pixels or more show waves and ice fragments. Smaller tiles use the aggregate color.
 
 [Parent guide](../README.md) · [Contributor instructions](../../AGENTS.md)
+
+[sunlight.ts](sunlight.ts) exports a Canvas 2D day, night and cloud layer through mapArt.js. In the overview draw it after the map and before route and selection marks. It uses four public cloud samples and local solar time.
+
+[Map marks](markers.ts) provide the opaque terrain tint, near-view ownership flag and shield, canvas locator and independent relief mesh through models.js. Pass a tenure string to drawTile for the atlas. Only mine and owned have corner marks. Primary sale and priority states carry no evidence of a resale listing. Boolean arguments retain the older corner marker for existing consumers. At 17 CSS pixels per cell the Web atlas draws sunlight before revealed tiles, so night and cloud shading stay on the background. Run npm run check at the assets root.
+
+[Survey effects](survey.ts) export drawSurvey and drawSurveyBurst for centered CSS-pixel cells, and drawHourglass for a 96 × 96 canvas through models.js. The host supplies milliseconds for the 3.6 second loop or normalized burst time from 0 to 1. Cells under 24 pixels use a static star. The renderer receives no chain data. Run npm run check for the sand and turn boundaries.
+
+The atlasSymbols export in models.js provides 32-unit paths, fills and strokes for the map legend. The canvas badge uses the same mine and owned shapes. Public and listed are explanatory icons only. Never use a primary sale to infer an owner listing. Run npm run check from the assets root.

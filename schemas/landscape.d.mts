@@ -7,6 +7,7 @@ export type Surface = 'grass' | 'soil' | 'sand'
 export interface Environment extends TreeEnvironment {
   readonly surface?: Surface
   readonly wet?: boolean
+  readonly frost?: boolean
   readonly groundSnow?: boolean
   readonly slopeSnow?: boolean
   readonly waterStyle?: string

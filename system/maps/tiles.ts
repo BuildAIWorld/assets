@@ -1,3 +1,4 @@
+import { cover, badge, type Tenure } from './markers.js'
 import { waterAt, waterSymbol } from '../terrain/water.js'
 import { mountainAt, mountainSymbol } from '../terrain/mountains.js'
 import { treeAt, drawTreeSymbol } from '../resources/treeModel.js'
@@ -16,17 +17,18 @@ export function drawTile(
   a: number,
   b: number,
   r: number,
-  owned: boolean,
+  owned: boolean | Tenure,
   style: TreeAppearance = builtInTree,
   land?: Landscape,
 ) {
   const waterStyle = waterAt(land, p)
   const slope = mountainAt(land, p)
-  g.fillStyle =
+  const base =
     (r < 17 ? waterStyle?.summary : waterStyle?.base) ??
     slope?.colors[0] ??
     groundAt(land, p)?.colors[0] ??
     terrain(p)
+  g.fillStyle = cover(base, typeof owned === 'string' ? owned : undefined)
   g.fillRect(a, b, r - 0.7, r - 0.7)
   g.fillStyle = '#ffffff20'
   g.fillRect(a, b, r, 2)
@@ -102,7 +104,14 @@ export function drawTile(
       }
     }
   }
-  if (owned) {
+  if (typeof owned === 'string') {
+    if (owned === 'mine' || owned === 'owned') {
+      g.lineWidth = 1.5 / r
+      g.strokeStyle = owned === 'mine' ? '#75ffeb' : '#e8d6ff'
+      g.strokeRect(1 / r, 1 / r, 1 - 2 / r, 1 - 2 / r)
+    }
+    if (r >= 30) badge(g, owned, r)
+  } else if (owned) {
     g.fillStyle = '#ffe6b3'
     g.fillRect(0.06, 0.06, 0.11, 0.11)
   }
