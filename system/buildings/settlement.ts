@@ -10,6 +10,20 @@ export function villages(g: Geometry) {
   // Watchtowers above the eastern end of the river crossing.
   function tower(x: number, z: number, d: number, h: number) {
     const y = 0.39 + h
+    g.tier(x, y - 0.133, z, d, 0.043, d, '#935b40', 8)
+    g.tier(x, y + 0.315 * d, z, d * 1.02, d * 0.058, d * 0.96, '#135565', 8)
+    for (let j = 0; j < 8; j++) {
+      const a = (j * Math.PI) / 4
+      g.box(
+        x + 0.49 * d * Math.cos(a),
+        y - 0.146,
+        z + 0.49 * d * Math.sin(a),
+        0.036,
+        0.112,
+        0.036,
+        '#ab6937',
+      )
+    }
     g.tier(x, 0.39, z, d * 1.16, 0.14, d * 1.12, '#839493', 8)
     g.tier(x, 0.53, z, d, h - 0.14, d * 0.86, stone, 8)
     g.tier(x, y - 0.09, z, d * 0.96, 0.09, d * 1.1, '#d09c62', 8)

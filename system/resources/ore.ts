@@ -1,14 +1,19 @@
+import { blend } from '../materials/surfaces.js'
 import type { Rock } from '@myaiworld/assets/schemas/landscape.mjs'
 import type { Geometry } from '../geometry.js'
 export function drawOre(
-  g: Pick<Geometry, 'tier'>,
+  g: Geometry,
   x: number,
   y: number,
   z: number,
   size: number,
   r: () => number,
   rock?: Rock,
+  detail: 'near' | 'far' | 'hit' = 'near',
+  floor?: (x: number, z: number) => number,
 ) {
+  if (detail === 'near') return outcrop(g, x, y, z, size, r, rock, floor)
+  if (detail === 'far' && rock) return smallRock(g, rock, x, y, z, size)
   for (let i = 0; i < 5; i++) {
     const a = x + (r() - 0.5) * 0.85,
       b = z + (r() - 0.5) * 0.85,
@@ -64,5 +69,95 @@ export function smallRock(
     const rise = ((size * rock.crystal) / 1000) * 0.62
     g.tier(x, y + h * 0.58, z, w * 0.3, rise, w * 0.37, rock.colors[2], 5)
     g.tier(x, y + h * 0.58 + rise, z, w * 0.37, size * 0.24, 0, rock.colors[3], 5)
+  }
+}
+
+type Point = [number, number, number]
+function outcrop(
+  g: Geometry,
+  x: number,
+  y: number,
+  z: number,
+  size: number,
+  random: () => number,
+  rock?: Rock,
+  floor?: (x: number, z: number) => number,
+) {
+  const [dark, light, crystal, tip] = rock?.colors ?? ['#42506a', '#98a4ad', '#26c4d4', '#bdffff']
+  const facets = rock?.facets ?? 7
+  const mid = blend(dark, light, 0.42)
+  for (let i = 0; i < 5; i++) {
+    const angle = i * 2.4 + random() * 0.63,
+      r = i ? size * 0.37 : 0
+    const u = x + Math.cos(angle) * r,
+      v = z + Math.sin(angle) * r
+    const d = size * (i ? 0.17 + 0.094 * random() : 0.39)
+    const w = (d * (rock?.width ?? 1000)) / 1000,
+      h = (d * (rock?.height ?? 1000)) / 1000
+    const foot = floor?.(u, v) ?? y
+    const rays = Array.from({ length: facets }, (_, j) => {
+      const a = angle + (j * Math.PI * 2) / facets,
+        radius = w * (0.86 + 0.27 * random())
+      return [Math.cos(a) * radius, Math.sin(a) * radius * 0.86, random() * 0.19] as const
+    })
+    const ring = (k: number, t: number): Point[] =>
+      rays.map(([a, b, c]) => [
+        u + a * k + w * 0.145 * t,
+        foot + h * (t + c) - 0.13,
+        v + b * k - h * 0.18 * t,
+      ])
+    const base = ring(1, -0.32),
+      vein = ring(0.977, 0.38),
+      lip = ring(0.973, 0.459),
+      shoulder = ring(0.92, 1.09),
+      cap = ring(0.54, 1.58)
+    for (let j = 0; j < facets; j++) {
+      const k = (j + 1) % facets
+      const shade = 0.81 + random() * 0.27
+      if (i === 0 || i === 3) {
+        g.face([base[j]!, base[k]!, vein[k]!, vein[j]!], dark, shade * 0.87)
+        g.face([vein[j]!, vein[k]!, lip[k]!, lip[j]!], j % 4 ? mid : dark, shade)
+        g.face([lip[j]!, lip[k]!, shoulder[k]!, shoulder[j]!], dark, shade)
+      } else g.face([base[j]!, base[k]!, shoulder[k]!, shoulder[j]!], dark, shade)
+      g.face(
+        [shoulder[j]!, shoulder[k]!, cap[k]!, cap[j]!],
+        j % 3 ? mid : light,
+        0.73 + random() * 0.25,
+      )
+    }
+    g.face(cap, light)
+    if (i < 2) {
+      const a = cap[0]!,
+        b = cap[2]!
+      g.face(
+        [
+          [a[0], a[1] + 0.004, a[2]],
+          [u, foot + 1.84 * h - 0.13, v],
+          [b[0], b[1] + 0.004, b[2]],
+        ],
+        mid,
+      )
+    }
+  }
+  if (rock?.crystal === 0) return
+  for (let i = -1; i <= 1; i++) {
+    const h =
+      ((size * 0.119 + (i === 0 ? 0.98 : 0.651 + random() * 0.24)) * (rock?.crystal ?? 1000)) / 1000
+    const r = size * (i === 0 ? 0.118 : 0.085)
+    const point = (j: number, t: number, scale: number): Point => [
+      x + i * (size * 0.14 + t * 0.17) + Math.cos(j * 1.257) * r * scale,
+      y + t * h,
+      z + Math.sin(j * 1.257) * r * scale + 0.067 * t,
+    ]
+    for (let j = 0; j < 5; j++) {
+      const a = point(j, 0.82, 1),
+        b = point((j + 1) % 5, 0.82, 1)
+      g.face(
+        [point(j, 0, 0.68), a, b, point((j + 1) % 5, 0, 0.68)],
+        j === 1 ? tip : crystal,
+        0.69 + 0.29 * Math.sin(j * 0.8),
+      )
+      g.face([a, b, point(0, 1.04, 0)], tip, 0.76 + 0.06 * j)
+    }
   }
 }

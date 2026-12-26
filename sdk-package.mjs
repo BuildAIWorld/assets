@@ -49,6 +49,7 @@ export function pack(destination) {
     exports['./branding'] = './dist/branding.js'
     exports['./gateway'] = './dist/gateway.js'
     const gateway =
+      "export { waterLight } from './system/effects/surface.js'\n" +
       "export { randomSource } from './system/random.js'\n" +
       "export { ocean, archipelago, cirrus } from './system/scenes/planet.js'\n"
     put(out, 'dist/gateway.js', gateway)
@@ -68,9 +69,9 @@ export function pack(destination) {
     put(out, 'dist/branding.js', urls.join(''))
     put(out, 'dist/branding.d.ts', Object.keys(marks).map((key) => 'export declare const ' + key + ': string\n').join(''))
     const manifest = {
-      name, version: '1.0.0', type, exports, dependencies, peerDependencies, peerDependenciesMeta,
+      name, version: '1.0.1', type, exports, dependencies, peerDependencies, peerDependenciesMeta,
       license: 'GPL-3.0-or-later WITH Classpath-exception-2.0',
-      repository: 'github:BuildAIWorld/assets',
+      repository: { type: 'git', url: 'git+https://github.com/BuildAIWorld/assets.git' },
       publishConfig: { access: 'public' },
     }
     put(out, 'package.json', JSON.stringify(manifest, null, 2) + '\n')

@@ -10,6 +10,8 @@ export function Panorama() {
       <path d="M0 130L57 63 96 95 140 49 180 79V130" fill="#73cbbb" />
       <path d="M12 130L92 27 180 130" fill="#aaecce" />
       <path d="M92 27L77 130H180Z" fill="#48a393" />
+      <path fill="#338679" d="M92 27 112 90 106 86 122 121 89 95 99 78Z" />
+      <path fill="#d6f6db" d="M24 124 78 67 63 95 76 89 62 112Z" />
       <path d="M92 27L67 59 82 54 94 64 101 54 120 60Z" fill="white" />
       <path d="M0 130L68 96 100 108 180 66V130Z" fill="#237366" />
       <path

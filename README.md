@@ -25,7 +25,9 @@ npm run sdk:pack
 
 The workspace stays private at 0.2.0. Plain npm pack produces the legacy workspace archive. For the exact historical inputs use the [hub’s build procedure](https://github.com/BuildAIWorld/my-ai-world/blob/main/scripts/README.md#rebuild-the-private-packages).
 
-[SDK packaging](sdk-package.mjs) builds @myaiworld/assets 1.0.0 in temporary storage, prints the archive path, and never publishes. Review rights and diffs before changing individual SHA-256 entries in [the input list](sdk-inputs.json). Generate a digest with `shasum -a 256 path`. Only listed artwork, schemas, styles and model sources enter the build. [Consumer checks](sdk-check.mjs) install that archive in isolation, verify declarations and a browser build, and exercise content updates and rollback. React 19 and its matching types are required only for UI consumers.
+The models.js entry exports parcelSurface for shared walking heights and normals (height gradients), waterPaint for built-in or catalog water, and surfaceMotion for trusted Babylon material hooks. /gateway provides waterLight for the valley. No time, GPU object or game state is stored in the package. See [terrain](system/terrain/README.md) for coordinate conventions.
+
+[SDK packaging](sdk-package.mjs) builds @myaiworld/assets 1.0.1 in temporary storage, prints the archive path, and never publishes. Review rights and diffs before changing individual SHA-256 entries in [the input list](sdk-inputs.json). Generate a digest with `shasum -a 256 path`. Only listed artwork, schemas, styles and model sources enter the build. [Consumer checks](sdk-check.mjs) install that archive in isolation, verify declarations and a browser build, and exercise content updates and rollback. React 19 and its matching types are required only for UI consumers.
 
 Run the [independent sandbox](https://github.com/BuildAIWorld/experiments/blob/main/simulation/world-evolution/README.md) tests separately with `npm --prefix ../experiments test`.
 
@@ -55,3 +57,7 @@ Run the [independent sandbox](https://github.com/BuildAIWorld/experiments/blob/m
 - An authorized city hall belongs to its organization. A player's customization of a template stays private. Exclude anything with unclear ownership or authorization.
 
 [Project hub](https://github.com/BuildAIWorld/my-ai-world) · [Contributor instructions](AGENTS.md) · [License](LICENSE) · GPL-3.0-or-later WITH Classpath-exception-2.0
+
+## Publishing
+
+Set the public SDK version in sdk-package.mjs. Keep the private workspace version unchanged. Run the [release workflow](.github/workflows/publish.yml) on main with the candidate tag (for example `assets-sdk-v1.0.1`) for a read-only rehearsal. After approval, an administrator creates the matching tag on the tested main commit. The separate OIDC job verifies and publishes the tested archive. The last job checks the registry digest and installs the exact release in isolation. Investigate delays or conflicts before retrying. Upgrade consumers only after verification succeeds.

@@ -5,3 +5,5 @@
 [Parent guide](../README.md) · [Contributor instructions](../../AGENTS.md)
 
 [weather.ts](weather.ts) maps public local time and weather to light, haze, wind and a single rain/sleet/snow shader. [globe.ts](globe.ts) projects the navigation coast mask, cloud field and solar terminator onto a sphere. Both are exported through models.js. They do not describe playable land.
+
+[surface.ts](surface.ts) exports the `waterLight` GLSL helper and `surfaceMotion` hooks. Bind the motion value from `waterPaint` for streams, ripples and length-scaled swells. A negative value selects foliage. The host binds the clock, original coordinates, four exposed shore distances and local anchor. Water movement stays below floes. Wind displacement grows with height above the root. Both need a WebGL host, with the static mesh used independently.

@@ -10,4 +10,6 @@ The optional fourth `terrain` argument collects cottage positions and scales. Wh
 
 [Parent guide](../README.md) · [Contributor instructions](../../AGENTS.md)
 
-[valley.ts](valley.ts) draws the gateway river, bridge, wood and separate cottage layers. [planet.ts](planet.ts) adds a tessellated sea, outlying islands and high clouds. The bridge runs along X at Z = 0 and anchors the website’s projection. Leave the road and bridge clear. Keep foreground vegetation low for the camera. The website maintains a public snapshot using its test/sync-art.mjs and supplies motion and GPU resources.
+[valley.ts](valley.ts) draws the gateway river, bridge, wood and separate cottage layers. [planet.ts](planet.ts) adds a tessellated sea, outlying islands and high clouds. The bridge runs along X at Z = 0 and anchors the website’s projection. Leave the road and bridge clear. Keep foreground vegetation low for the camera. The website supplies motion and GPU resources.
+
+For the gateway, /gateway exposes planet.ts and the river lighting function from effects/surface.ts. The website assembles the active valley and supplies the clock. valley.ts remains an independent geometry example. The navigation river uses distance-based foam travel and distinct lane speeds.

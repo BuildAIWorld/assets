@@ -1,12 +1,19 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { pack } from './sdk-package.mjs'
 import inputs from './sdk-inputs.json' with { type: 'json' }
 import lock from './package-lock.json' with { type: 'json' }
 
+const [mode, tag, expected] = process.argv.slice(2)
+if (mode) {
+  assert.equal(process.env.GITHUB_REPOSITORY, 'BuildAIWorld/assets')
+  assert(['pack', 'verify'].includes(mode))
+  assert.match(tag, /^assets-sdk-v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/)
+}
 const cwd = mkdtempSync(join(tmpdir(), 'assets-consumer-'))
 const run = (cmd, ...args) => execFileSync(cmd, args, { cwd, stdio: 'inherit' })
 try {
@@ -20,6 +27,15 @@ try {
   }
   const result = pack(cwd)
   assert.equal(result.name, '@myaiworld/assets')
+  const spec = result.name + '@' + result.version
+  if (mode) assert.equal(tag, 'assets-sdk-v' + result.version)
+  const archive = join(cwd, result.filename)
+  const manifest = JSON.parse(execFileSync('tar', ['-xOf', archive, 'package/package.json']))
+  assert.equal(manifest.repository.url, 'git+https://github.com/BuildAIWorld/assets.git')
+  assert.equal(manifest.license, 'GPL-3.0-or-later WITH Classpath-exception-2.0')
+  assert(!manifest.private && !manifest.scripts && manifest.publishConfig.access === 'public')
+  for (const file of ['README.md', 'LICENSE', ...Object.values(manifest.exports).map((v) => v.slice(2))])
+    assert(result.files.some(({ path }) => path === file), file)
   for (const { path } of result.files) {
     assert(/^(dist\/|schemas\/|system\/|node\.(mjs|d\.mts)$|[a-z]+\.css$|README.md$|LICENSE$|package.json$)/.test(path), path)
     assert(!/(organizations|experiments|\.env|\.local|node_modules|sandbox|\.map$)/.test(path), path)
@@ -27,12 +43,21 @@ try {
   writeFileSync(join(cwd, 'package.json'), '{"private":true,"type":"module"}')
   const version = (name) => name + '@' + lock.packages['node_modules/' + name].version
   const install = (...pkgs) => run('npm', 'install', '--ignore-scripts', '--prefer-offline', '--no-audit', '--no-fund', ...pkgs)
-  install('./' + result.filename)
+  install(mode === 'verify' ? spec : './' + result.filename)
+  const installed = JSON.parse(readFileSync(join(cwd, 'package-lock.json'))).packages
+  const entry = installed['node_modules/' + result.name]
+  assert.equal(entry.version, result.version)
+  assert.equal(entry.integrity, mode === 'verify' ? expected : result.integrity)
+  for (const id of ['@myaiworld/game-core', '@myaiworld/protocol']) {
+    assert.equal(installed['node_modules/' + id].version, manifest.dependencies[id])
+    assert.equal(installed['node_modules/' + id].integrity, lock.packages['node_modules/' + id].integrity)
+  }
   writeFileSync(join(cwd, 'check.mjs'), `
     import assert from 'node:assert/strict'
     import { execFileSync } from 'node:child_process'
     import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-    import { join } from 'node:path'
+    import { createHash } from 'node:crypto'
+import { join } from 'node:path'
     import { icons, sample, packer, inspectOfficial, installOfficial } from '@myaiworld/assets/node'
     import { drawResources } from '@myaiworld/assets/models.js'
     import { guardian, olympus } from '@myaiworld/assets/council'
@@ -87,7 +112,14 @@ try {
     import { build } from 'vite'
     await build({ build: { lib: { entry: 'browser.ts', formats: ['es'], fileName: 'art' } } })
   `)
-  console.log(result.filename, result.entryCount, result.integrity)
+  if (mode === 'pack' && process.env.GITHUB_OUTPUT) {
+    const dest = join(mkdtempSync(join(tmpdir(), 'assets-release-')), 'release.tgz')
+    copyFileSync(archive, dest)
+    assert.equal('sha512-' + createHash('sha512').update(readFileSync(dest)).digest('base64'), result.integrity)
+    appendFileSync(process.env.GITHUB_OUTPUT,
+      'archive=' + dest + '\nspec=' + spec + '\nintegrity=' + result.integrity + '\n')
+  }
+  console.log(mode || 'check', spec, entry.integrity)
 } finally {
   rmSync(cwd, { recursive: true, force: true })
 }

@@ -12,7 +12,7 @@ Previews and exploration islands share [inventory trees](../resources/README.md)
 
 [mountains.ts](mountains.ts) uses `mountainAt` to select [mountains](../../schemas/README.md#mountains-and-slope-snow) from `Landscape.mountains` on revealed, unprepared plots at original elevation 3 or 4. Select by original coordinates and ID. Prefer wet, seasonal and base palettes in that order. Cover rock above the snow line only with `slopeSnow`. Other groups work without mountains.
 
-`drawPeak` splits a fixed outline at the snow line. Local previews show strata. Islands, detailed exploration and close rubble use up to six sides. Simplified exploration uses base color. `rockFloor` draws low rubble, markings and layered walls while preserving walking surfaces and boundaries. `mountainSymbol` reuses peak proportions and snow line. `peaks.ts` maintains decorative navigation ridges independently.
+`drawPeak` splits a fixed outline at the snow line. Local previews show strata. Islands, detailed exploration and close rubble use up to six sides. Simplified exploration uses base color. `rockFloor` draws the walkable triangulated relief, strata and scree. `mountainSymbol` reuses peak proportions and snow line. `peaks.ts` maintains decorative navigation ridges independently.
 
 <a id="水域与冰雪覆盖"></a>
 
@@ -31,3 +31,5 @@ The optional fifth argument of `landscape` defaults to true. Pass false for walk
 [Relief](relief.ts) takes optional per-cell tenure from the host. Only mine gets a flag. The origin keeps a gold border regardless of title. Build the moving locator separately from the cached district. The assets root tests cover mixed titles.
 
 The mountainAt and waterAt model types use the public @myaiworld/assets/schemas/landscape.mjs declarations. Run npm run sdk:check from the repository root to verify NodeNext resolution in the packed SDK.
+
+Use parcelSurface(plot, land).sample(x, z) with metre offsets from the plot center, from −8 to 8. It returns height, dx and dz. The upward normal is proportional to (−dx, 1, −dz). triangles visits the same local faces for picking. Unprepared elevations 3 and 4 use a 16 × 16 grid with a flat perimeter. groundY retains the datum for legacy callers. groundPaint, mountainPaint and waterPaint supply validated built-in examples when catalogs are absent. The corresponding At functions still query catalogs only. The close surface draws crests, talus, folded grass blades and sand streaks. The exploration chart keeps its zone palette until a ground catalog is available. `drawBank` adds wet gravel and rock only along visible land. Its edge profile matches the [motion shader](../effects/surface.ts).

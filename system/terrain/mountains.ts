@@ -1,7 +1,28 @@
+import spire from './spire.json' with { type: 'json' }
+import mesa from './mesa.json' with { type: 'json' }
+import { mountainModel } from '@myaiworld/assets/schemas/landscape.mjs'
+import { hash, landClimate } from './appearance.js'
+import { blend } from '../materials/surfaces.js'
 import type { Mountain } from '@myaiworld/assets/schemas/landscape.mjs'
 import type { Geometry } from '../geometry.js'
 import { varietyAt } from '../resources/variety.js'
 import type { Landscape } from './appearance.js'
+
+const defaults = Object.entries({ spire, mesa }).map(([id, data]) => ({
+  id,
+  model: mountainModel(new TextEncoder().encode(JSON.stringify(data))),
+}))
+
+export function mountainPaint(
+  land: Landscape | undefined,
+  p: { x: number; z: number; elevation?: number; prepared?: boolean },
+) {
+  if (p.prepared || (p.elevation !== 3 && p.elevation !== 4)) return
+  return mountainAt(
+    land?.mountains ? land : { mountains: defaults, environment: landClimate(land, p) },
+    p,
+  )
+}
 
 export function mountainAt(
   style: Landscape | undefined,
@@ -55,12 +76,16 @@ export function drawPeak(
   cuts.sort((a, b) => a - b)
   const rays = Array.from({ length: sides }, (_, j) => {
     const angle = (2 * Math.PI * j) / sides + 0.24
-    const r = width * (j % 2 ? 0.42 : 0.49)
+    const r = width * (j % 2 ? 0.42 : 0.49) * (0.92 + 0.13 * Math.cos(3 * angle))
     return [Math.cos(angle) * r, Math.sin(angle) * r] as const
   })
   function ring(t: number): Point[] {
     const radius = profile(top, t)
-    return rays.map(([a, b]) => [x + a * radius + width * 0.09 * t, y + t * h, z + b * radius])
+    return rays.map(([a, b]) => [
+      x + a * radius + width * 0.09 * t,
+      y + t * h,
+      z + b * radius + width * 0.046 * Math.sin(Math.PI * t),
+    ])
   }
   let base = ring(0)
   for (let i = 1; i < cuts.length; i++) {
@@ -77,50 +102,6 @@ export function drawPeak(
     base = cap
   }
   if (top > 0) g.face(base, snow?.[1] ?? colors[3])
-}
-
-// Walkable parcels use low scree, flat strata and exposed side walls.
-export function rockFloor(
-  g: Geometry,
-  s: Slope,
-  x: number,
-  y: number,
-  z: number,
-  random: () => number,
-) {
-  const { model, colors, snow } = s
-  const step = 3 / model.layers
-  for (let i = 0; i < model.layers; i++) {
-    g.box(
-      x,
-      y - 3 + i * step,
-      z,
-      16,
-      step,
-      16,
-      i === model.layers - 1 ? colors[0] : colors[1 + (i % 2)]!,
-    )
-  }
-  for (let i = 0; i < 112; i++) {
-    const u = x + (random() - 0.5) * 13.8,
-      v = z + (random() - 0.5) * 13.8
-    const width = 0.35 + random() * 1.65
-    // Assign a fixed relative height to each stratum, regardless of the active weather.
-    const level = random()
-    const covered = snow && level >= model.snowLine / 1000
-    g.tier(
-      u,
-      y + 0.001 + i * 0.00005,
-      v,
-      width,
-      0,
-      width,
-      covered ? snow[i % 2 ? 0 : 1] : colors[1 + (i % 3)]!,
-      model.facets,
-      0.18 + model.summit / 2200,
-    )
-    if (i % 4 === 0) drawPeak(g, s, u, y + 0.008, v, 0.32 + random() * 0.42, 0.09 + random() * 0.1)
-  }
 }
 
 export function mountainSymbol(g: CanvasRenderingContext2D, s: Slope) {
@@ -142,6 +123,143 @@ export function mountainSymbol(g: CanvasRenderingContext2D, s: Slope) {
     side(line, 1, -1, snow?.[1] ?? colors[3])
     side(line, 1, 1, snow?.[0] ?? colors[1])
   }
+  g.fillStyle = colors[2]
+  g.beginPath()
+  g.moveTo(0.052, 0.758)
+  g.lineTo(0.468, 0.52)
+  g.lineTo(0.934, 0.823)
+  g.lineTo(0.332, 0.846)
+  g.fill()
   peak(0.29, 0.72, 0.24, (0.34 * model.height) / 1000)
   peak(0.59, 0.8, 0.34, (0.56 * model.height) / 1000)
+}
+
+// One metre between samples. All four borders end at the shared survey level.
+type Site = { x: number; z: number; elevation: number; prepared: boolean }
+const surfaces = new WeakMap<Site, { key: string; grid: Point[] }>()
+
+function gridFor(p: Site, model: Mountain) {
+  const key = [p.x, p.z, p.elevation, model.height, model.summit].join('/')
+  const old = surfaces.get(p)
+  if (old?.key === key) return old.grid
+  const angle = hash(p.x, p.z) * Math.PI * 2,
+    c = Math.cos(angle),
+    s = Math.sin(angle)
+  const grid: Point[] = []
+  for (let z = -8; z <= 8; z++)
+    for (let x = -8; x <= 8; x++) {
+      const u = x * c - z * s,
+        v = x * s + z * c
+      const d = Math.hypot((u - 1.45 * Math.sin(v * 0.5)) * 0.165, v * 0.108)
+      const border = Math.min(1, Math.pow((8 - Math.max(Math.abs(x), Math.abs(z))) / 3, 1.6))
+      const crest = Math.min(1, Math.max(0, 1.07 - d) / (1 - model.summit * 0.00082))
+      const shoulder = 0.25 * Math.max(0, 1 - Math.hypot(u + 3.5, v - 1.7) / 5)
+      const noise = hash(p.x * 16 + x, p.z * 16 + z)
+      const rise = (p.elevation === 4 ? 2.95 : 2.06) * model.height * 0.001
+      const h = border * (rise * (crest + shoulder) * (0.91 + 0.09 * noise) + 0.06 + 0.1 * noise)
+      grid.push([x, h, z])
+    }
+  surfaces.set(p, { key, grid })
+  return grid
+}
+
+export function parcelSurface(p: Site, land?: Landscape) {
+  const slope = mountainPaint(land, p)
+  const grid = slope && gridFor(p, slope.model)
+  const level = p.elevation <= 0 ? -0.36 : 0
+  function sample(x: number, z: number) {
+    if (!grid || Math.abs(x) > 8 || Math.abs(z) > 8) return { height: level, dx: 0, dz: 0 }
+    const a = Math.min(15, Math.floor(x + 8)),
+      b = Math.min(15, Math.floor(z + 8)),
+      i = b * 17 + a
+    const u = x + 8 - a,
+      v = z + 8 - b,
+      upper = u + v > 1
+    const base = grid[i + (upper ? 18 : 0)]![1]
+    const dx = upper ? base - grid[i + 17]![1] : grid[i + 1]![1] - base
+    const dz = upper ? base - grid[i + 1]![1] : grid[i + 17]![1] - base
+    return { height: base + dx * (upper ? u - 1 : u) + dz * (upper ? v - 1 : v), dx, dz }
+  }
+  function triangles(visit: (a: Point, b: Point, c: Point) => void) {
+    if (!grid) return
+    for (let i = 0; i < 272; i++)
+      if (i % 17 !== 16) {
+        visit(grid[i]!, grid[i + 17]!, grid[i + 1]!)
+        visit(grid[i + 18]!, grid[i + 1]!, grid[i + 17]!)
+      }
+  }
+  return { sample, triangles, sloped: !!grid }
+}
+
+export function rockFloor(
+  g: Geometry,
+  p: Site & { dx: number; dz: number },
+  land: Landscape | undefined,
+  s: Slope,
+  random: () => number,
+) {
+  const { model, colors, snow } = s
+  const { dx: x, dz: z } = p
+  const surface = parcelSurface(p, land)
+  const rise = (p.elevation === 4 ? 2.95 : 2.06) * model.height * 0.001
+  const line = (rise * model.snowLine) / 1000
+  const step = 3 / model.layers
+  for (let j = 0; j < model.layers; j++)
+    g.box(
+      x,
+      -3 + j * step,
+      z,
+      16,
+      step - (j === model.layers - 1 ? 0.002 : 0),
+      16,
+      colors[j === model.layers - 1 ? 0 : 1 + (j % 2)]!,
+    )
+  const shift = ([u, h, v]: Point): Point => [x + u, h, z + v]
+  const middle = blend(colors[0], colors[2], 0.55)
+  surface.triangles((a, b, c) => {
+    const u = (a[0] + b[0] + c[0]) / 3,
+      v = (a[2] + b[2] + c[2]) / 3
+    const { height, dx, dz } = surface.sample(u, v)
+    const gradient = Math.hypot(dx, dz)
+    const band = Math.floor(
+      (height * 0.94 + 0.052 * u + 0.13 * Math.sin(v * 0.74)) * model.layers * 1.8,
+    )
+    const tone =
+      gradient > 0.58
+        ? colors[1]
+        : gradient > 0.32
+          ? colors[2]
+          : band % 3 === 0
+            ? middle
+            : colors[0]
+    const color = snow && height >= line && gradient < 0.98 ? snow[dx > 0 ? 1 : 0] : tone
+    g.face([shift(a), shift(b), shift(c)], color, 0.92 + 0.24 * dx - 0.17 * dz + random() * 0.08)
+  })
+  // Angular talus and exposed seams follow the same local facets as the ground.
+  for (let i = 0; i < 68; i++) {
+    const u = random() * 14 - 7,
+      v = random() * 14 - 7
+    const { height: h, dx, dz } = surface.sample(u, v)
+    const w = 0.12 + random() * 0.47
+    const tone = snow && h >= line ? snow[0] : colors[(i % 3) + 1]!
+    if (i % 3 === 0 && h < rise * 0.62) {
+      g.tier(x + u, h - 0.13, z + v, w, 0.15 + w * 0.18, w * 0.46, tone, 5, 0.71)
+    } else {
+      const k = w / (Math.hypot(dx, dz) || 1)
+      const point = (a: number, b: number): Point => [
+        x + a,
+        surface.sample(a, b).height + 0.012,
+        z + b,
+      ]
+      if (dx || dz)
+        g.face(
+          [
+            point(u - dz * k, v + dx * k),
+            point(u + dz * k * 0.7, v - dx * k * 0.7),
+            point(u + 0.093, v + 0.065),
+          ],
+          tone,
+        )
+    }
+  }
 }

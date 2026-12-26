@@ -1,3 +1,5 @@
+import groundSample from './ground.json' with { type: 'json' }
+import { landscapePart } from '@myaiworld/assets/schemas/landscape.mjs'
 import type {
   Environment,
   Ground,
@@ -87,4 +89,24 @@ export function plainDetails(p: TerrainPlot) {
     z: -0.32,
   }))
   return { trees, rocks }
+}
+
+// A water-only snapshot must not tint a built-in land fallback.
+export function landClimate(style: Landscape | undefined, p: { x: number; z: number }) {
+  const climate = style?.environment
+  return climate?.get(p.x + ',' + p.z)?.waterStyle === undefined ? climate : undefined
+}
+
+const groundSampleModel = landscapePart(
+  new TextEncoder().encode(JSON.stringify(groundSample)),
+  'ground',
+)
+export function groundPaint(style: Landscape | undefined, p: Parameters<typeof groundAt>[1]) {
+  if (p.elevation !== 1 && p.elevation !== 2) return
+  return groundAt(
+    style?.ground || groundSampleModel.kind !== 'ground'
+      ? style
+      : { ground: groundSampleModel, environment: landClimate(style, p) },
+    p,
+  )
 }

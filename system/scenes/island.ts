@@ -1,6 +1,6 @@
-import { waterAt, drawWater } from '../terrain/water.js'
-import { mountainAt, drawPeak } from '../terrain/mountains.js'
-import { groundAt, type Landscape } from '../terrain/appearance.js'
+import { waterPaint, drawWater } from '../terrain/water.js'
+import { mountainPaint, drawPeak } from '../terrain/mountains.js'
+import { groundPaint, type Landscape } from '../terrain/appearance.js'
 import { randomSource } from '../random.js'
 import { key } from '@myaiworld/game-core'
 import type { Cell, Plot } from '@myaiworld/protocol'
@@ -68,9 +68,9 @@ export function landscape(
                 ? '#e6ba68'
                 : '#99ce61'
       const origin = { ...plot, prepared: prepared?.has(key(cell)) }
-      const waterStyle = waterAt(land, origin)
-      const ground = groundAt(land, origin)
-      const slope = mountainAt(land, origin)
+      const waterStyle = waterPaint(land, origin)
+      const ground = groundPaint(land, origin)
+      const slope = mountainPaint(land, origin)
       g.box(
         x,
         -0.08,

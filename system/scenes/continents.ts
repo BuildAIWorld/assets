@@ -111,8 +111,25 @@ export function terrain<G extends Geometry>(
     )
     g.tier(1.56, 0.06, -4.51, 0.67, 0, 0.67, '#d3fff6', 9, 0.7)
     path(river, 0.66, 0.445, '#e0eba2')
-    path(river, 0.47, 0.45, '#54cbdd')
-    path(river, 0.28, 0.46, '#78e4e8')
+    path(river, 0.51, 0.449, '#a1f0d6')
+    path(river, 0.43, 0.453, '#43c6c8')
+    path(river, 0.25, 0.457, '#1da6b7')
+    for (let i = 1; i <= 7; i++) {
+      const t = i / 8
+      const at = (v: number): [number, number, number] => [
+        0.64 + 0.32 * t + 0.76 * v,
+        0.455 - 0.4 * v * v,
+        -4.28 + 0.36 * t - 0.4 * v,
+      ]
+      for (let j = 0; j < 4; j++) {
+        const a = at(j / 4),
+          b = at((j + 1) / 4)
+        g.face(
+          [a, b, [b[0] + 0.036, b[1], b[2] + 0.042], [a[0] + 0.036, a[1], a[2] + 0.042]],
+          i % 2 ? '#52ccdf' : '#cafbf5',
+        )
+      }
+    }
     for (const line of roads) path(line, 0.18, 0.44, '#f8d397')
     for (const [x, z, h] of [
       [-7, -1.8, 1.5],
@@ -169,6 +186,14 @@ export function terrain<G extends Geometry>(
       g.box(-0.46 + i * 0.12, 0.47, -1.5, 0.115, 0.08, 0.48, '#b57442')
       g.box(-1, 0.26, -5.45 - i * 0.15, 0.64, 0.08, 0.14, '#a96138')
     }
+    for (const z of [-1.72, -1.28]) {
+      g.box(0.08, 0.414, z, 1.29, 0.062, 0.068, '#693b27')
+      g.box(0.08, 0.68, z, 1.17, 0.041, 0.046, '#d19852')
+      for (const x of [-0.45, 0.61]) {
+        g.tier(x, 0.06, z, 0.154, 0.39, 0.117, '#805039', 6)
+        g.tier(x, 0.704, z, 0.112, 0.044, 0.09, '#ffd389', 6)
+      }
+    }
     for (const x of [-1.28, -0.72])
       for (const z of [-6.1, -6.78]) g.box(x, 0, z, 0.075, 0.46, 0.075, '#693b27')
     for (const x of [-0.45, 0.61])
@@ -187,6 +212,18 @@ export function terrain<G extends Geometry>(
     g.tier(0.14, 1.48, -4.8, 0.62, 0.12, 0.62, '#314452', 10)
     g.tier(0.14, 1.6, -4.8, 0.38, 0.29, 0.38, '#ffe790', 8)
     g.tier(0.14, 1.89, -4.8, 0.69, 0.34, 0, '#f34b2d', 10)
+    for (let j = 0; j < 8; j++) {
+      const a = (j * Math.PI) / 4
+      g.box(
+        0.14 + 0.19 * Math.cos(a),
+        1.6,
+        -4.8 + 0.19 * Math.sin(a),
+        0.022,
+        0.29,
+        0.022,
+        '#473738',
+      )
+    }
     occupied.push([0.14, -4.8, 0.6])
   } else {
     for (const [x, z, h] of id === 'BSC'
@@ -266,8 +303,19 @@ export function terrain<G extends Geometry>(
       : sun
         ? ['#a5592b', '#cd7837', '#ed9a38']
         : ['#155b41', '#20844a', '#4fba55']
+    g.tier(x, y, z, 0.092, h * 0.32, 0.062, '#694033', 5)
     for (let j = 0; j < 3; j++)
-      g.tier(x, y + j * h * 0.23, z, h * (0.62 - j * 0.1), h * 0.56, 0, c[j]!, 6)
+      g.tier(
+        x + Math.sin(x) * j * 0.014,
+        y + h * (0.134 + j * 0.217),
+        z,
+        h * (0.627 - j * 0.108),
+        h * 0.503,
+        0,
+        c[j]!,
+        7,
+        0.89,
+      )
   }
   if (!locked) {
     // Beach boulders, meadow flowers and small patches of grass.
@@ -318,6 +366,32 @@ export function drawCottage(
   b: number,
   scale: number,
 ) {
+  // Trim follows the approved cottage footprint, never arbitrary player parts.
+  if (
+    plan.parts.length === 7 &&
+    plan.parts.every(
+      (part, i) => i === 1 || i === 2 || part.every((v, k) => v === cottage.parts[i]![k]),
+    )
+  ) {
+    const box = (
+      x: number,
+      h: number,
+      z: number,
+      w: number,
+      rise: number,
+      d: number,
+      ink: string,
+    ) => g.box(a + x * scale, y + h * scale, b + z * scale, w * scale, rise * scale, d * scale, ink)
+    box(0, 0.461, 0, 0.782, 0.034, 0.643, '#824831')
+    box(0, 0.002, -0.324, 0.237, 0.038, 0.122, '#bf9767')
+    box(0.048, 0.16, -0.306, 0.021, 0.027, 0.023, '#ffc557')
+    for (const side of [-1, 1]) {
+      box(side * 0.316, 0.01, -0.27, 0.047, 0.463, 0.046, '#94532e')
+      box(side * 0.2, 0.159, -0.296, 0.143, 0.028, 0.063, '#965632')
+      box(side * 0.2, 0.242, -0.302, 0.104, 0.016, 0.012, '#ffe9aa')
+      box(side * 0.2, 0.185, -0.302, 0.013, 0.13, 0.012, '#f6cc86')
+    }
+  }
   drawStructure(
     {
       tier: (u, v, w, d, h, t, c, n, r) =>

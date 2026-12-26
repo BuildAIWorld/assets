@@ -1,3 +1,10 @@
+import { blend } from '../materials/surfaces.js'
+import generic from './default.json' with { type: 'json' }
+import river from './river.json' with { type: 'json' }
+import lake from './lake.json' with { type: 'json' }
+import sea from './sea.json' with { type: 'json' }
+import ocean from './ocean.json' with { type: 'json' }
+import { waterModel } from '@myaiworld/assets/schemas/landscape.mjs'
 import type { Water } from '@myaiworld/assets/schemas/landscape.mjs'
 import type { Geometry } from '../geometry.js'
 import { randomSource } from '../random.js'
@@ -6,17 +13,18 @@ import type { Landscape } from './appearance.js'
 type Point = [number, number]
 type Paint = (points: Point[], color: string, layer: number) => void
 
-function blend(a: string, b: string, t: number) {
-  if (t <= 0) return a
-  if (t >= 1) return b
-  const from = parseInt(a.slice(1), 16),
-    to = parseInt(b.slice(1), 16)
-  let rgb = 0
-  for (const shift of [16, 8, 0]) {
-    const x = (from >> shift) & 255
-    rgb |= Math.round(x + (((to >> shift) & 255) - x) * t) << shift
-  }
-  return '#' + rgb.toString(16).padStart(6, '0')
+const defaults = new Map(
+  Object.entries({ default: generic, river, lake, sea, ocean }).map(
+    ([id, data]) => [id, waterModel(new TextEncoder().encode(JSON.stringify(data)))] as const,
+  ),
+)
+
+export function waterPaint(
+  land: Landscape | undefined,
+  p: { x: number; z: number; elevation: number },
+) {
+  if (p.elevation > 0) return
+  return waterAt(land?.water ? land : { water: defaults, environment: land?.environment }, p)
 }
 
 export function waterAt(
@@ -35,7 +43,10 @@ export function waterAt(
   const base = ice === 1 ? model.ice[0] : open
   const summary = blend(open, blend(model.ice[1], model.snow[1], snow), ice)
   const seed = Math.imul(p.x + 17, 73856093) ^ Math.imul(p.z - 31, 19349663)
-  return { model, colors, ice, snow, base, summary, seed }
+  // The shader uses 0 for streams, 1 for ripples and 1.6–2.6 for swells.
+  const motion =
+    model.pattern === 'stream' ? 0 : model.pattern === 'ripple' ? 1 : 1 + model.length / 1000
+  return { model, colors, ice, snow, base, summary, seed, motion }
 }
 type Surface = NonNullable<ReturnType<typeof waterAt>>
 
@@ -43,14 +54,40 @@ type Surface = NonNullable<ReturnType<typeof waterAt>>
 function waves(s: Surface, near: boolean, paint: Paint) {
   const random = randomSource(s.seed)
   const { model, colors } = s
-  const count = model.density * (near ? 9 : 1)
+  const count = model.density * (near ? 5 : 1)
   for (let i = 0; i < count; i++) {
     const x = 0.16 + 0.68 * random(),
       z = 0.1 + 0.8 * random()
     const w = ((near ? 0.056 : 0.11) * (0.52 + random() * 0.48) * model.length) / 1000
-    const d = near ? 0.006 : 0.016
-    const ink = colors[i % 3 === 0 ? 2 : i % 3 === 1 ? 3 : 4]
+    const d = near ? 0.0022 : 0.016
+    const tone = colors[i % 3 === 0 ? 2 : i % 3 === 1 ? 3 : 4]
+    const ink = near ? blend(s.base, tone, 0.46) : tone
     const layer = 1 + i / count
+    if (near && model.pattern === 'stream') {
+      const reach = w * 0.98
+      // A split taper with curved wakes in alternating local currents.
+      const bend = (i % 2 ? 1 : -1) * w * 0.23
+      paint(
+        [
+          [x - bend, z - reach],
+          [x + d, z],
+          [x + bend, z + reach],
+          [x - d, z + d],
+        ],
+        ink,
+        layer,
+      )
+      paint(
+        [
+          [x + d * 1.6, z],
+          [x + bend + d * 2, z + reach * 0.68],
+          [x + bend + d, z + reach * 0.43],
+        ],
+        colors[3],
+        layer + 0.02,
+      )
+      continue
+    }
     if (model.pattern === 'stream') {
       paint(
         [
@@ -183,6 +220,50 @@ export function drawWater(
       color,
     )
   })
+}
+
+// Sample the same irregular shoreline used by the current shader. No
+// geometry or foam is inferred on a side that still borders fog.
+export function drawBank(g: Geometry, x: number, y: number, z: number, sx: number, sz: number) {
+  const section = (t: number) => {
+    const width =
+      0.46 + 0.153 * Math.sin(1.48 * t) + 0.136 * Math.cos(0.72 * t) + 0.066 * Math.cos(4 * t)
+    const point = (d: number, h: number): [number, number, number] => [
+      x + sx * (8 - d) + sz * t,
+      h,
+      z + sz * (8 - d) + sx * t,
+    ]
+    return {
+      lip: point(0, -0.009),
+      gravel: point(width * 0.55, -0.126 + 0.051 * Math.sin(t * 1.9)),
+      edge: point(width, y - 0.002),
+      width,
+    }
+  }
+  let a = section(-8)
+  for (let i = 1; i <= 40; i++) {
+    const t = i * 0.4 - 8,
+      b = section(t)
+    g.face(
+      [a.lip, b.lip, b.gravel, a.gravel],
+      i % 3 ? '#be996a' : '#caa67c',
+      0.91 + 0.08 * Math.cos(t * 2),
+    )
+    g.face(
+      [a.gravel, b.gravel, b.edge, a.edge],
+      i % 5 ? '#8d795f' : '#958669',
+      0.87 + 0.12 * Math.sin(t * 3),
+    )
+    if (i % 7 === 3 || i % 7 === 4) {
+      const d = b.width * (i % 2 ? 0.9 : 0.67)
+      const u = x + sx * (8 - d) + sz * t,
+        v = z + sz * (8 - d) + sx * t
+      const w = 0.23 + 0.17 * Math.cos(t * 3.4)
+      g.tier(u, y - 0.06, v, w, 0.13 + w * 0.21, w * 0.66, '#546461', 5, 0.76)
+      g.tier(u, y + 0.07 + w * 0.21, v, w * 0.66, w * 0.2, w * 0.38, '#96a298', 5, 0.76)
+    }
+    a = b
+  }
 }
 
 export function waterSymbol(g: CanvasRenderingContext2D, s: Surface) {

@@ -1,10 +1,10 @@
 import { cover, badge, type Tenure } from './markers.js'
-import { waterAt, waterSymbol } from '../terrain/water.js'
-import { mountainAt, mountainSymbol } from '../terrain/mountains.js'
+import { waterPaint, waterSymbol } from '../terrain/water.js'
+import { mountainPaint, mountainSymbol } from '../terrain/mountains.js'
 import { treeAt, drawTreeSymbol } from '../resources/treeModel.js'
 import { builtInTree, treePalette, type TreeAppearance } from '../resources/trees.js'
 import {
-  groundAt,
+  groundPaint,
   rockAt,
   type Landscape,
   terrain,
@@ -21,12 +21,12 @@ export function drawTile(
   style: TreeAppearance = builtInTree,
   land?: Landscape,
 ) {
-  const waterStyle = waterAt(land, p)
-  const slope = mountainAt(land, p)
+  const waterStyle = waterPaint(land, p)
+  const slope = mountainPaint(land, p)
   const base =
     (r < 17 ? waterStyle?.summary : waterStyle?.base) ??
     slope?.colors[0] ??
-    groundAt(land, p)?.colors[0] ??
+    groundPaint(land, p)?.colors[0] ??
     terrain(p)
   g.fillStyle = cover(base, typeof owned === 'string' ? owned : undefined)
   g.fillRect(a, b, r - 0.7, r - 0.7)

@@ -55,6 +55,7 @@ export const precipitationShader = {
       vec3 p=vec3(fract(seed(i)+clock*wind/22.+flake*.023*sin(clock*1.7+i))-.5,
                   1.-fall,seed(i+395.)-.5)*vec3(22.,12.,22.);
       opacity=mix(weather.z,weather.w,flake)*smoothstep(0.,.12,fall)*(1.-smoothstep(.94,1.,fall));
+      p.xz+=flake*vec2(.25*sin(clock*2.+i),.21*cos(clock*1.6+i));
       p+=center;
       vec3 right=vec3(view[0].x,view[1].x,view[2].x);
       vec3 up=vec3(view[0].y,view[1].y,view[2].y);

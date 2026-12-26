@@ -23,9 +23,9 @@ export function valley(g: Geometry, ripples: Geometry, compact: boolean) {
             x + random() * 1.6 - 0.8,
             -0.407,
             z + random() * 2 - 1,
-            0.1 + random() * 0.65,
-            0.009,
-            0.046,
+            0.028 + random() * 0.051,
+            0.006,
+            0.49,
             pick('#9cffff', '#5fdbef'),
           )
         continue

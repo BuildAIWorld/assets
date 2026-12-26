@@ -1,12 +1,12 @@
 import { cover, type Tenure } from '../maps/markers.js'
-import { waterAt, drawWater } from './water.js'
-import { mountainAt, drawPeak } from './mountains.js'
+import { waterPaint, drawWater } from './water.js'
+import { mountainPaint, drawPeak } from './mountains.js'
 import { treeAt, drawTreeModel } from '../resources/treeModel.js'
 import { builtInTree, treePalette, type TreeAppearance } from '../resources/trees.js'
 import type { Geometry } from '../geometry.js'
 import { smallRock } from '../resources/ore.js'
 import {
-  groundAt,
+  groundPaint,
   rockAt,
   type Landscape,
   terrain,
@@ -27,9 +27,9 @@ export function model<G extends Geometry>(
     const z = -row,
       y = Math.max(0, p.elevation) * 0.17
     const water = p.elevation <= 0
-    const waterStyle = waterAt(land, p)
-    const slope = mountainAt(land, p)
-    const ground = groundAt(land, p)
+    const waterStyle = waterPaint(land, p)
+    const slope = mountainPaint(land, p)
+    const ground = groundPaint(land, p)
     const depth = 0.52 + hash(p.x, p.z) * 0.43
     g.tier(x, -depth, z, 0.64, depth - 0.2, 1, '#264761')
     g.box(

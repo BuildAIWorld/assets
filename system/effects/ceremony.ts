@@ -45,6 +45,13 @@ export function formation<G extends Geometry>(ring: G) {
 }
 
 export function arrivalLight<G extends Geometry>(motes: G) {
+  for (let i = 0; i < 12; i++) {
+    const a = (i * Math.PI) / 6
+    const x = 0.59 * Math.sin(a),
+      z = 0.59 * Math.cos(a)
+    motes.tier(x, 0.13 + i * 0.143, z, 0.004, 0.093, 0.033, '#fff9db', 4)
+    motes.tier(x, 0.223 + i * 0.143, z, 0.033, 0.092, 0, '#ffdb81', 4)
+  }
   for (let i = 0; i < 96; i++) {
     const a = i * 2.4,
       r = 0.42 + (i % 17) / 16

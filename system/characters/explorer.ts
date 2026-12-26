@@ -1,3 +1,4 @@
+import { blend } from '../materials/surfaces.js'
 import type { Geometry } from '../geometry.js'
 // Append only. Each row fixes a public model ID to a silhouette and palette.
 const looks = [
@@ -41,7 +42,44 @@ export function drawExplorer(model: number, body: Geometry, head: Geometry) {
   const long = ['braid', 'pony', 'bonnet', 'mage', 'diadem', 'veil', 'fox', 'ears'].includes(style)
   const w = wide ? 0.58 : long ? 0.46 : 0.51
   const scaleY = 0.94 + ((model * 7) % 11) * 0.01
-  body.tier(0, 0.49, 0, w + 0.03, 0.62, w, coat, 8, 0.76)
+  const seam = blend(coat, ink, 0.29),
+    sunlit = blend(coat, white, 0.23)
+  const lock = blend(hair, white, 0.2)
+  body.tier(0, 0.49, 0, w + 0.045, 0.13, w - 0.02, coat, 9, 0.76)
+  body.tier(0, 0.49, 0, w + 0.055, 0.032, w + 0.053, seam, 9, 0.76)
+  body.tier(0, 0.62, 0, w - 0.04, 0.32, w + 0.018, coat, 9, 0.76)
+  body.tier(0, 0.94, 0, w + 0.018, 0.13, w - 0.022, coat, 9, 0.76)
+  body.tier(0, 1.06, 0, w - 0.01, 0.068, w - 0.12, seam, 9, 0.78)
+  for (const s of [-1, 1]) {
+    body.face(
+      [
+        [s * 0.018, 1.019, 0.228],
+        [s * 0.192, 1.062, 0.156],
+        [s * 0.086, 0.903, 0.207],
+      ],
+      sunlit,
+    )
+    body.face(
+      [
+        [s * 0.018, 1.019, 0.228],
+        [s * 0.086, 0.903, 0.207],
+        [s * 0.027, 0.861, 0.216],
+      ],
+      seam,
+    )
+    body.face(
+      [
+        [s * 0.045, 0.52, 0.202],
+        [s * 0.116, 0.614, 0.187],
+        [s * 0.129, 0.52, 0.182],
+      ],
+      seam,
+    )
+    body.box(s * 0.204, 0.605, 0.119, 0.105, 0.126, 0.109, leather)
+    body.box(s * 0.204, 0.68, 0.127, 0.114, 0.048, 0.124, blend(leather, trim, 0.21))
+    body.box(s * 0.204, 0.664, 0.193, 0.022, 0.037, 0.012, gold)
+  }
+  for (let j = 0; j < 3; j++) body.box(0, 0.747 + 0.075 * j, 0.207, 0.036, 0.033, 0.017, gold)
   body.box(0, 0.72, 0.18, 0.045, 0.39, 0.035, trim)
   for (const x of [-1, 1]) {
     body.box(x * w * 0.29, 0.73, 0.155, 0.057, 0.35, 0.045, leather)
@@ -64,19 +102,63 @@ export function drawExplorer(model: number, body: Geometry, head: Geometry) {
     head.tier(0, y, 0, d, height, top, color, 12, 0.96)
   head.tier(0, 0, 0, 0.49, 0.1, 0.61, skin, 8, 0.93)
   head.tier(0, 0.1, 0, 0.61, 0.38, 0.62, skin, 8, 0.93)
-  box(0, 0.105, -0.195, 0.54, 0.39, 0.16, hair)
+  head.tier(0, 0.112, -0.141, 0.488, 0.304, 0.619, hair, 10, 0.69)
+  for (let j = -2; j <= 2; j++) {
+    const d = 0.123 * j
+    head.tier(
+      d,
+      0.084 + 0.024 * Math.abs(j),
+      -0.292 + 0.028 * j * j,
+      0.061,
+      0.272,
+      0.151,
+      hair,
+      5,
+      0.82,
+    )
+    head.face(
+      [
+        [d, 0.147, -0.341 + 0.025 * j * j],
+        [d - 0.041, 0.338, -0.36 + 0.025 * j * j],
+        [d - 0.004, 0.3, -0.357 + 0.025 * j * j],
+      ],
+      lock,
+    )
+  }
+  box(0, 0.135, 0.294, 0.041, 0.035, 0.036, blend(skin, leather, 0.12))
   hat(0.415, 0.71, 0.145, 0.5, hair)
   const lenses = ['scholar', 'goggles', 'pilot', 'smith'].includes(style)
   for (const x of [-1, 1]) {
     box(x * 0.28, 0.15, 0, 0.08, 0.116, 0.1, skin)
     box(x * 0.248, 0.275, 0.093, 0.089, 0.21, 0.173, hair)
-    box(x * 0.132, 0.344, 0.248, 0.132, 0.036, 0.039, hair)
+    head.face(
+      [
+        [x * 0.051, 0.354, 0.299],
+        [x * 0.177, 0.362, 0.244],
+        [x * 0.203, 0.327, 0.24],
+        [x * 0.081, 0.333, 0.296],
+      ],
+      hair,
+    )
+    head.face(
+      [
+        [x * 0.165, 0.494, 0.257],
+        [x * 0.253, 0.442, 0.16],
+        [x * 0.198, 0.316, 0.25],
+      ],
+      hair,
+    )
+    box(x * 0.308, 0.174, 0.046, 0.032, 0.06, 0.017, blend(skin, leather, 0.24))
+    if (long || style === 'scholar') box(x * 0.32, 0.116, 0.057, 0.037, 0.062, 0.038, gold)
     box(x * 0.175, 0.137, 0.224, 0.062, 0.028, 0.022, '#e38567')
     if (lenses) {
       box(x * 0.121, 0.151, 0.273, 0.205, 0.176, 0.03, gold)
       box(x * 0.121, 0.17, 0.293, 0.166, 0.142, 0.025, style === 'scholar' ? '#b0efec' : '#324e65')
     }
-    box(x * 0.119, 0.191, 0.31, 0.061, 0.096, 0.02, ink)
+    if (lenses) box(x * 0.027, 0.244, 0.31, 0.056, 0.024, 0.017, gold)
+    box(x * 0.119, 0.191, 0.31, 0.071, 0.096, 0.02, ink)
+    box(x * 0.119, 0.193, 0.322, 0.042, 0.033, 0.009, blend(ink, trim, 0.36))
+    box(x * 0.119, 0.273, 0.31, 0.085, 0.016, 0.018, ink)
     box(x * 0.119 - 0.009, 0.246, 0.325, 0.024, 0.028, 0.012, white)
     if (long) box(x * 0.283, -0.16, -0.087, 0.102, 0.51, 0.21, hair)
     if (style === 'braid')
@@ -180,9 +262,22 @@ export function drawExplorer(model: number, body: Geometry, head: Geometry) {
     w,
     scaleY,
     limb(g: Geometry, arm: boolean) {
-      g.box(0, -0.443, 0, 0.181, 0.462, 0.198, arm ? coat : '#304560')
-      g.box(0, -0.407, 0, 0.19, 0.081, 0.206, arm ? trim : leather)
-      g.box(0, -0.551, 0.017, 0.187, 0.146, arm ? 0.193 : 0.279, arm ? skin : leather)
+      if (arm) {
+        g.tier(0, -0.249, 0, 0.173, 0.276, 0.213, coat, 7)
+        g.tier(0, 0.026, 0, 0.216, 0.059, 0.141, sunlit, 7)
+        g.tier(0, -0.356, 0.016, 0.164, 0.128, 0.184, seam, 7)
+        g.tier(0, -0.415, 0.021, 0.189, 0.078, 0.196, trim, 7)
+        g.tier(0, -0.494, 0.031, 0.172, 0.094, 0.147, leather, 7)
+        g.tier(0, -0.544, 0.034, 0.121, 0.069, 0.176, skin, 7)
+        g.box(0, -0.483, 0.102, 0.104, 0.079, 0.057, skin)
+      } else {
+        g.tier(0, -0.267, 0, 0.177, 0.294, 0.211, '#304560', 7, 1.06)
+        g.tier(0, -0.47, 0, 0.171, 0.225, 0.192, leather, 7, 1.11)
+        g.tier(0, -0.331, 0, 0.21, 0.066, 0.212, blend(leather, trim, 0.21), 7)
+        g.box(0, -0.309, 0.105, 0.071, 0.034, 0.022, gold)
+        g.tier(0, -0.52, 0.04, 0.226, 0.101, 0.187, leather, 8, 1.41)
+        g.tier(0, -0.558, 0.04, 0.215, 0.043, 0.231, ink, 8, 1.44)
+      }
     },
   }
 }

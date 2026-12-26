@@ -34,7 +34,13 @@ test('walking omits only survey marks and stakes', async () => {
   const home = { dx: 0, dz: 0, x: 0, z: 0, elevation: 1, prepared: false, joined: false }
   function boxes(survey) {
     const result = []
-    landscape({ box: (...args) => result.push(args), tier() {} }, home, [home], undefined, survey)
+    landscape(
+      { box: (...args) => result.push(args), tier() {}, face() {} },
+      home,
+      [home],
+      undefined,
+      survey,
+    )
     return result
   }
   const walk = boxes(false)
@@ -42,8 +48,10 @@ test('walking omits only survey marks and stakes', async () => {
   assert.deepEqual(overview, boxes(true))
   assert.ok(overview.some((box) => box.at(-1) === '#cffff1'))
   assert.ok(overview.some((box) => box.at(-1) === '#354d54'))
-  assert.deepEqual(walk, overview.filter((box) =>
-    !['#cffff1', '#354d54', '#62ffe1', '#f9ffff'].includes(box.at(-1))))
+  assert.deepEqual(
+    walk,
+    overview.filter((box) => !['#cffff1', '#354d54', '#62ffe1', '#f9ffff'].includes(box.at(-1))),
+  )
 })
 
 test('map covers keep public land intact and flags belong only to the viewer', async () => {
@@ -96,4 +104,151 @@ test('the atlas legend separates owner listings from first sales', async () => {
   const { atlasSymbols } = await import('@myaiworld/assets/models.js')
   assert.deepEqual(Object.keys(atlasSymbols), ['mine', 'owned', 'public', 'listed'])
   assert.equal(atlasSymbols.listed[0][1], '#ffdf84')
+})
+
+test('rendered mountain centroids, border samples and weather share one surface', async () => {
+  const { parcelSurface, landscape } = await import('@myaiworld/assets/models.js')
+  const p = { x: 5, z: -3, dx: 16, dz: 0, elevation: 4, prepared: false, joined: false }
+  const surface = parcelSurface(p)
+  const snow = parcelSurface(p, { environment: new Map([['5,-3', { slopeSnow: true }]]) })
+  const faces = []
+  landscape(
+    {
+      box() {},
+      tier() {},
+      face(points) {
+        faces.push(points)
+      },
+    },
+    p,
+    [],
+  )
+  let count = 0
+  surface.triangles((a, b, c) => {
+    const x = (a[0] + b[0] + c[0]) / 3,
+      z = (a[2] + b[2] + c[2]) / 3
+    const at = surface.sample(x, z)
+    assert.ok(Math.abs(at.height - (a[1] + b[1] + c[1]) / 3) < 1e-9)
+    assert.deepEqual(at, snow.sample(x, z))
+    assert.deepEqual(
+      faces[count++],
+      [a, b, c].map(([u, y, v]) => [u + 16, y, v]),
+    )
+  })
+  assert.equal(count, 512)
+  assert.ok(surface.sample(0, 0).height > 1)
+  for (let i = -8; i <= 8; i += 0.125)
+    for (const j of [-8, 8]) {
+      assert.ok(Math.abs(surface.sample(i, j).height) < 1e-10)
+      assert.ok(Math.abs(surface.sample(j, i).height) < 1e-10)
+    }
+  assert.equal(parcelSurface({ ...p, prepared: true }).sample(0, 0).height, 0)
+  assert.equal(parcelSurface({ ...p, elevation: -2 }).sample(0, 0).height, -0.36)
+})
+
+test('built-in styles preserve water classes and ice without mutating catalog lookup', async () => {
+  const { waterPaint, waterAt } = await import('@myaiworld/assets/models.js')
+  const p = { x: 0, z: 0, elevation: -2 }
+  for (const [waterStyle, pattern] of [
+    ['river', 'stream'],
+    ['lake', 'ripple'],
+    ['sea', 'swell'],
+    ['ocean', 'swell'],
+    ['unknown', 'ripple'],
+  ]) {
+    const land = { environment: new Map([['0,0', { waterStyle, waterIce: 10000, iceSnow: 3000 }]]) }
+    assert.equal(waterAt(land, p), undefined)
+    const s = waterPaint(land, p)
+    assert.equal(s.model.pattern, pattern)
+    assert.equal(s.ice, 1)
+    assert.equal(s.snow, 0.3)
+  }
+})
+
+test('near resource geometry is repeatable and independent of the original picking hull', async () => {
+  const { deposit } = await import('@myaiworld/assets/models.js')
+  for (const kind of ['wood', 'ore']) {
+    function draw(mode) {
+      const parts = []
+      const emit = (...args) => parts.push(args)
+      deposit(
+        { face: emit, tier: emit, box: emit },
+        { slot: 3, x: 1, z: 2, kind },
+        { x: 1, z: 1, dx: 0, dz: 0, elevation: 1, prepared: false },
+        undefined,
+        undefined,
+        mode,
+      )
+      return parts
+    }
+    assert.deepEqual(draw('near'), draw())
+    assert.ok(draw().length > draw('far').length)
+    assert.notDeepEqual(draw('hit'), draw('near'))
+  }
+})
+
+test('all residents keep their identity and return to a planted neutral pose', async () => {
+  const { drawExplorer, explorerPose } = await import('@myaiworld/assets/models.js')
+  const g = { tier() {}, box() {}, face() {} }
+  const styles = new Set()
+  for (let i = 1; i <= 24; i++) {
+    const { style, w } = drawExplorer(i, g, g)
+    styles.add(style)
+    const joint = () => ({
+      position: {
+        set(x, y, z) {
+          Object.assign(this, { x, y, z })
+        },
+      },
+      rotation: { x: 0, y: 0, z: 0 },
+    })
+    const limbs = Array.from({ length: 4 }, joint),
+      pose = explorerPose(joint(), joint(), limbs, w)
+    for (const act of ['wave', 'wood', 'ore', 'prepare', 'celebrate']) pose(0.35, 2, act, true, 1)
+    pose(0, 0, undefined, false, 0, [0.07, -0.03])
+    assert.ok(Math.abs(limbs[1].position.y - 0.628) < 1e-6)
+    assert.ok(Math.abs(limbs[3].position.y - 0.528) < 1e-6)
+    assert.ok(limbs.every((m) => m.rotation.x === 0))
+  }
+  assert.equal(styles.size, 24)
+})
+
+test('open banks require visible land and ice leaves no ripples above its plates', async () => {
+  const { landscape, waterPaint } = await import('@myaiworld/assets/models.js')
+  const p = { x: 0, z: 0, dx: 0, dz: 0, elevation: -1, prepared: false, joined: false }
+  const coast = { ...p, x: 1, dx: 16, elevation: 1 }
+  function draw(waterStyle, waterIce, others) {
+    const faces = []
+    const land = { environment: new Map([['0,0', { waterStyle, waterIce, iceSnow: 7500 }]]) }
+    landscape(
+      {
+        tier() {},
+        box() {},
+        face(points, color) {
+          for (const [x, y, z] of points)
+            assert(Math.abs(x) <= 8 && Math.abs(z) <= 8 && Number.isFinite(y))
+          faces.push({ points, color })
+        },
+      },
+      p,
+      [p, ...others],
+      land,
+      false,
+    )
+    return { faces, ...waterPaint(land, p) }
+  }
+  const kinds = new Set()
+  for (const id of ['river', 'lake', 'sea', 'ocean']) {
+    const open = draw(id, 0, [])
+    kinds.add(open.motion)
+    assert.deepEqual(open.faces, draw(id, 0, [{ ...coast, elevation: 0 }]).faces)
+    assert(draw(id, 0, [coast]).faces.length > open.faces.length)
+    for (const ice of [999, 1000, 5000, 10000]) {
+      const s = draw(id, ice, [])
+      assert.equal(s.snow, ice < 1000 ? 0 : 0.75)
+      if (ice === 10000) assert(s.faces.every(({ points }) => points[0][1] >= -0.357))
+    }
+    assert.deepEqual(open.faces, draw(id, 0, []).faces)
+  }
+  assert.equal(kinds.size, 4)
 })

@@ -30,10 +30,11 @@ export function walk(
     const bridge = !sheep && Math.abs(p.x - 0.1) < 0.62 && Math.abs(p.z + 1.5) < 0.25
     root.position.set(p.x, bridge ? 0.555 : sheep ? 0.395 : 0.452, p.z)
     root.rotation.y = p.yaw + (u > 0.5 ? Math.PI : 0)
-    body.position.y = Math.abs(Math.sin(stride)) * 0.016
+    body.position.y = Math.sin(stride) ** 2 * 0.016
+    body.rotation.z = sheep ? 0.062 * Math.sin(stride * 2) : 0.026 * Math.sin(stride)
     shadow.isVisible = !bridge
     legs.forEach((leg, i) => {
-      leg.position.y = 0.139
+      leg.position.y = 0.139 + 0.021 * Math.max(0, (i ? 1 : -1) * Math.cos(stride))
       leg.rotation.z = (i ? 1 : -1) * 0.49 * Math.sin(stride)
     })
   }
@@ -48,8 +49,12 @@ export function fly(bird: Transform, wings: readonly Transform[], i: number) {
       1.62 + 0.22 * Math.sin(t + i) + 0.09 * i,
       -6.85 + Math.cos(a) * 1.21 + (i % 3) * 0.32,
     )
+    bird.rotation.z = 0.14 * Math.cos(a)
+    const flap = Math.max(0, Math.min(1, 1.8 * Math.sin(t * 1.42 + i) + 0.36))
     bird.rotation.y = Math.atan2(1.21 * Math.sin(a), 6 * Math.cos(a))
-    wings.forEach((w, k) => (w.rotation.x = (k ? 1 : -1) * (0.12 + 0.53 * Math.sin(t * 6 + i))))
+    wings.forEach(
+      (w, k) => (w.rotation.x = (k ? 1 : -1) * (0.12 + 0.53 * flap * Math.sin(t * 6 + i))),
+    )
   }
 }
 
@@ -57,8 +62,14 @@ export const foamCount = 26
 export function drift(flake: Transform, stream: Route, i: number, random: () => number) {
   const lane = (random() - 0.5) * 0.31
   return (t: number) => {
-    const p = stream((i / foamCount + t * 0.135) % 1)
-    flake.position.set(p.x + lane * Math.sin(p.yaw), 0.466, p.z + lane * Math.cos(p.yaw))
+    const speed = 0.155 - (0.058 * Math.abs(lane)) / 0.155
+    const phase = (i / foamCount + t * speed) % 1
+    const p = stream(phase)
+    const offset = lane + 0.018 * Math.sin(phase * 42 + i)
+    flake.scaling.setAll(
+      Math.min(1, phase * 11, (1 - phase) * 11) * (0.78 + 0.22 * Math.sin(phase * 31 + i)),
+    )
+    flake.position.set(p.x + offset * Math.sin(p.yaw), 0.466, p.z + offset * Math.cos(p.yaw))
     flake.rotation.y = p.yaw
   }
 }

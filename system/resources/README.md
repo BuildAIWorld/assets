@@ -19,3 +19,5 @@ After `treeAt` selects a species, [seasonal models](../../schemas/README.md#seas
 [variety.ts](variety.ts) shares coordinate and ID selection between trees and ore. [ore.ts](ore.ts) draws close piles and simplified rocks from [ore parameters](../../schemas/README.md#ground-and-ore). Stock determines only existing points and counts. New edges may differ from [original hit areas](https://github.com/BuildAIWorld/web/blob/main/src/engine/parcelScene.ts). [parcel.ts](parcel.ts) uses [dark mountain rock](../terrain/README.md#mountains-on-revealed-plots) for shadows at the original plot. Mountains never define gathering points or ore shapes.
 
 [Parent guide](../README.md) · [Contributor instructions](../../AGENTS.md)
+
+deposit accepts a final detail of near (default), far or hit. The hit mesh retains the original silhouette at the sampled height. Keep it separate from the visible bark, roots, crowns, exposed rock and crystal faces. On sloping ground each near root end and satellite rock samples its own footprint. Use the far option outside the immediate walking neighborhood.

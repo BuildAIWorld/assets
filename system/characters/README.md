@@ -5,3 +5,5 @@
 [portraits.ts](portraits.ts) crops [animals.jpg](animals.jpg) for legacy passports. The [client catalog](https://github.com/BuildAIWorld/web/blob/main/src/features/passport/catalog.ts) checks the mapping from issuance IDs to portraits.
 
 [Parent guide](../README.md) · [Contributor instructions](../../AGENTS.md)
+
+The explorer uses layered garments, tapered limbs and articulated shoulder and hip transforms. The optional pose arguments after gesture are running, gesture weight and two sole height offsets in local units. Hosts retain the four-part rig and supply elapsed seconds. Check all 24 styles with the root tests.

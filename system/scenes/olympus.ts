@@ -245,6 +245,20 @@ export function guardian(part: Part, root: Joint, index: number) {
     }
     const arm = part(chest, null, k * 0.586, -0.505, 0)
     arms.push(arm)
+    // Hinged shoulder clasp and two overlapping scales catch the rim light.
+    part(arm, 'rock', k * 0.185, 0.048, 0.237, 0.115, 0.149, 0.095, gem)
+    for (let j = 0; j < 2; j++)
+      part(
+        arm,
+        'silk',
+        k * (0.226 - j * 0.029),
+        -0.16 - j * 0.103,
+        0.13,
+        0.19,
+        0.155,
+        0.204,
+        j ? brass : light,
+      ).rotation.z = k * 0.35
     part(arm, 'ball', 0, -0.33, 0, 0.405, 0.87, 0.405, skin)
     part(arm, 'ball', 0, 0, 0, 0.57, 0.45, 0.62, gold)
     part(arm, 'ball', 0, 0.084, 0, 0.52, 0.39, 0.55, cloth)
@@ -494,6 +508,10 @@ export function olympus(part: Part, root: Joint) {
     part(base, 'roof', 0, 2.35, 0, 5.6, 0.945, 3.13, gold)
     part(base, 'roof', 0, 2.371, 0.062, 4.74, 0.709, 3.13, marble)
     part(base, 'roof', 0, 2.416, 0.121, 4.336, 0.614, 3.08, 0x984216)
+    for (let i = -3; i <= 3; i++) {
+      const h = 0.29 - 0.053 * Math.abs(i)
+      part(base, 'rock', i * 0.34, 2.53, 1.681, 0.179, h, 0.094, i ? gold : light)
+    }
     // A continuous cornice ties the roof to two hanging temple standards.
     part(base, 'box', 0, 2.417, 1.61, 5.46, 0.046, 0.06, light)
     for (const k of [-1, 1]) {
@@ -525,7 +543,17 @@ export function olympus(part: Part, root: Joint) {
       part(base, 'rock', k * 2.681, 2.598, 1.532, 0.146, 0.345, 0.129, light)
     }
     for (let j = -2; j <= 2; j++) {
-      const petal = part(base, 'rock', j * 0.095, 3.36, 1.52, 0.112, 0.46 - Math.abs(j) * 0.076, 0.11, j % 2 ? light : gold)
+      const petal = part(
+        base,
+        'rock',
+        j * 0.095,
+        3.36,
+        1.52,
+        0.112,
+        0.46 - Math.abs(j) * 0.076,
+        0.11,
+        j % 2 ? light : gold,
+      )
       petal.rotation.z = -0.43 * j
     }
     for (const k of [-1, 1]) {

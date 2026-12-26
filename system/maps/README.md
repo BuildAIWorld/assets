@@ -17,3 +17,5 @@
 [Survey effects](survey.ts) export drawSurvey and drawSurveyBurst for centered CSS-pixel cells, and drawHourglass for a 96 × 96 canvas through models.js. The host supplies milliseconds for the 3.6 second loop or normalized burst time from 0 to 1. Cells under 24 pixels use a static star. The renderer receives no chain data. Run npm run check for the sand and turn boundaries.
 
 The atlasSymbols export in models.js provides 32-unit paths, fills and strokes for the map legend. The canvas badge uses the same mine and owned shapes. Public and listed are explanatory icons only. Never use a primary sale to infer an owner listing. Run npm run check from the assets root.
+
+The tile renderer uses the same validated built-in mountain, ground and water defaults as local previews when no catalog is supplied. The detail threshold and ownership order are unchanged.

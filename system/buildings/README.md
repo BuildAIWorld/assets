@@ -5,3 +5,5 @@
 [cottage-1.json](cottage-1.json) matches the built-in blueprint. [cottage-2.json](cottage-2.json) has a taller teal roof. Both are [home preview pack inputs](../../schemas/README.md) only.
 
 [Parent guide](../README.md) · [Contributor instructions](../../AGENTS.md)
+
+Settlement details include masonry ribs and a roof band. Windmill sails use separated fabric panels. Matching official cottage footprints receive frames and a sill in scenes/continents.ts. The source blueprint stays unchanged.

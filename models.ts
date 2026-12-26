@@ -54,3 +54,8 @@ export { illumination, precipitationShader, type Weather } from './system/effect
 export { globeShader } from './system/effects/globe.js'
 export { locator, drawLocator, atlasSymbols, cover, type Tenure } from './system/maps/markers.js'
 export { drawSurvey, drawSurveyBurst, drawHourglass } from './system/maps/survey.js'
+
+export { parcelSurface } from './system/terrain/mountains.js'
+export { waterPaint } from './system/terrain/water.js'
+
+export { surfaceMotion } from './system/effects/surface.js'

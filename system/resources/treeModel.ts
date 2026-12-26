@@ -1,3 +1,4 @@
+import { blend } from '../materials/surfaces.js'
 import { varietyAt } from './variety.js'
 import type { TreeAppearance, TreeModel, SeasonalTree } from '@myaiworld/assets/schemas/trees.mjs'
 import type { Geometry } from '../geometry.js'
@@ -90,6 +91,8 @@ export function drawTreeModel(
   z: number,
   width: number,
   height: number,
+  seed = 0,
+  floor?: (x: number, z: number) => number,
 ) {
   const layers = model[detail] ?? model.base
   const sides = detail === 'near' ? 9 : detail === 'base' ? 7 : 5
@@ -99,6 +102,46 @@ export function drawTreeModel(
   if (!model.bare)
     g.tier(x, y, z, trunk, h * (layers[0]![0] + 40), trunk * 0.65, model.colors[0], sides)
   if (detail === 'near') g.tier(x, y, z, trunk * 1.6, h * 95, trunk, model.colors[1], sides)
+  if (detail === 'near') {
+    const tone = blend(model.colors[0], model.colors[1], 0.5)
+    for (let i = 0; i < 6; i++) {
+      const a = i * 2.4 + seed,
+        c = Math.cos(a),
+        s = Math.sin(a)
+      const end: Point = [x + c * trunk * 1.72, y - 0.045, z + s * trunk * 1.72]
+      if (floor) end[1] = floor(end[0], end[2]) - 0.045
+      limb(g, [x + c * trunk * 0.21, y + h * 113, z + s * trunk * 0.21], end, trunk * 0.32, tone)
+      // Long wedge-shaped fissures follow the trunk taper.
+      const edge = (k: number, b: number, r: number): Point => [
+        x + trunk * r * Math.cos(a + k),
+        y + h * b,
+        z + trunk * r * Math.sin(a + k),
+      ]
+      g.face(
+        [
+          edge(0, 78, 0.493),
+          edge(0.25, 78, 0.493),
+          edge(0.11, layers[0]![0], model.bare ? 0.42 : 0.344),
+        ],
+        model.colors[1],
+        0.86,
+      )
+    }
+    if (!model.bare) {
+      const start = layers[0]![0]
+      for (let i = 0; i < 5; i++) {
+        const a = seed + i * 2.4
+        const reach = width * (0.16 + 0.026 * (i % 3))
+        limb(
+          g,
+          [x, y + h * start * 0.63, z],
+          [x + reach * Math.cos(a), y + h * (start + 88), z + reach * Math.sin(a)],
+          trunk * 0.218,
+          model.colors[0],
+        )
+      }
+    }
+  }
   if (model.bare) {
     g.tier(x, y, z, trunk, h * 960, trunk * 0.14, model.colors[0], sides)
     const spread = Math.max(...layers.map((l) => Math.max(l[2], l[3]))) * w
@@ -133,9 +176,88 @@ export function drawTreeModel(
     }
     return
   }
-  crown(model, layers, (bottom, rise, lower, upper, color) =>
-    g.tier(x, y + bottom * h, z, lower * w, rise * h, upper * w, color, sides),
-  )
+  if (detail !== 'near') {
+    crown(model, layers, (bottom, rise, lower, upper, color) =>
+      g.tier(x, y + bottom * h, z, lower * w, rise * h, upper * w, color, sides),
+    )
+    return
+  }
+  const conifer = layers[0]![2] > layers[0]![3]
+  // Matching radii and offsets at the split keep snow welded to the leaf mass.
+  function ring(level: number, radius: number): Point[] {
+    return Array.from({ length: sides }, (_, i) => {
+      const a = (i * Math.PI * 2) / sides + seed
+      const d =
+        radius * w * (0.48 + 0.052 * Math.sin(3 * a + level * 0.008) + 0.031 * Math.cos(5 * a))
+      const lean = level * 0.000059 * width
+      return [
+        x + Math.cos(a) * d + lean * Math.sin(seed),
+        y + h * level + (conifer && radius > 250 ? d * 0.092 * Math.cos(4 * a) : 0),
+        z + Math.sin(a) * d + lean * Math.cos(seed),
+      ]
+    })
+  }
+  crown(model, layers, (bottom, rise, lower, upper, color) => {
+    const low = ring(bottom, lower),
+      high = ring(bottom + rise, upper)
+    for (let i = 0; i < sides; i++) {
+      const j = (i + 1) % sides
+      const light = 0.82 + 0.14 * Math.cos(i * 0.71 - 1.4) + 0.053 * Math.sin(i * 7 + bottom)
+      g.face(
+        upper ? [low[i]!, low[j]!, high[j]!, high[i]!] : [low[i]!, low[j]!, high[i]!],
+        color,
+        light,
+      )
+    }
+    if (upper && bottom + rise >= layers.at(-1)![0] + layers.at(-1)![1]) g.face(high, color)
+    if (lower > upper && conifer) g.face(low, color, 0.58)
+  })
+  for (let i = 0; i < layers.length; i++) {
+    const [bottom, rise, lower, upper, slot] = layers[i]!
+    const ink = model.colors[2 + slot]!
+    for (let j = 0; j < 3; j++) {
+      const a = seed + i * 2.4 + j * 2.094
+      const r = w * Math.max(lower, upper)
+      const offset = r * (0.396 + 0.047 * Math.sin(a * 4.3))
+      const u = x + offset * Math.cos(a),
+        v = z + offset * Math.sin(a)
+      const base = y + h * (bottom + rise * (conifer ? -0.054 : 0.15) + 22 * Math.sin(a * 2))
+      const size = r * (conifer ? 0.39 : 0.53)
+      const high = conifer ? 0 : size * 0.65
+      const sun = model.colors[Math.min(5, 3 + slot)]!
+      const leaf = blend(ink, sun, 0.16 + 0.13 * (j % 3))
+      if (conifer) {
+        // A low spray fans out from the branch, with a crease along its spine.
+        const fan = (length: number, side: number, lift: number): Point => [
+          x + r * (length * Math.cos(a) - side * Math.sin(a)),
+          base + h * rise * lift,
+          z + r * (length * Math.sin(a) + side * Math.cos(a)),
+        ]
+        const tip = fan(0.633, 0, -0.04),
+          shoulder = fan(0.26, 0, 0.51)
+        const left = fan(0.38, -0.18, 0.032),
+          right = fan(0.38, 0.18, 0.032)
+        g.face([left, tip, shoulder], model.cover ?? leaf, 0.84)
+        g.face([tip, right, shoulder], model.cover ?? leaf)
+        g.face([left, right, tip], ink, 0.63)
+      } else {
+        g.tier(u, base - 0.19 * h * rise, v, size * 0.59, h * rise * 0.19, size, ink, 5, 0.91)
+        g.tier(u, base, v, size, rise * h * 0.54, high, leaf, 5, 0.91)
+      }
+      if (!conifer)
+        g.tier(
+          u,
+          base + h * rise * 0.54,
+          v,
+          high,
+          h * rise * 0.28,
+          size * 0.29,
+          model.cover ?? sun,
+          5,
+          0.91,
+        )
+    }
+  }
 }
 
 export function drawTreeSymbol(

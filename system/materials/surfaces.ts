@@ -12,3 +12,16 @@ export function surfaceColor(surface: string) {
   if (!color) throw Error('Unsupported surface: ' + surface)
   return color
 }
+
+export function blend(a: string, b: string, t: number) {
+  if (t <= 0) return a
+  if (t >= 1) return b
+  const from = parseInt(a.slice(1), 16),
+    to = parseInt(b.slice(1), 16)
+  let rgb = 0
+  for (const shift of [16, 8, 0]) {
+    const x = (from >> shift) & 255
+    rgb |= Math.round(x + (((to >> shift) & 255) - x) * t) << shift
+  }
+  return '#' + rgb.toString(16).padStart(6, '0')
+}

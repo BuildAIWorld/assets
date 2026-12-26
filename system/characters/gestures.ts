@@ -14,23 +14,55 @@ export function explorerPose(
     const arm = limbOrder[i] === 'arm'
     m.position.set(side * (arm ? width * 0.5 + 0.087 : 0.125), arm ? 1.029 : 0.558, 0)
   })
-  return function pose(time: number, phase = 0, gesture?: Gesture) {
-    const swing = Math.sin(phase)
+  return function pose(
+    time: number,
+    phase = 0,
+    gesture?: Gesture,
+    running = false,
+    weight = 1,
+    feet: readonly number[] = [],
+  ) {
+    const swing = Math.sin(phase),
+      stride = running ? 0.77 : 0.59
     const work = gesture === 'wood' || gesture === 'ore' || gesture === 'prepare'
-    const strike = (1 + Math.sin(time * 9)) * 0.5
-    torso.position.y = 0.011 * Math.sin(time * 3) + Math.abs(swing) * 0.034
-    torso.rotation.x = work ? 0.12 + strike * (gesture === 'prepare' ? 0.52 : 0.22) : 0
-    torso.rotation.y = gesture === 'wood' ? 0.58 * Math.sin(time * 9) : swing * 0.09
-    face.rotation.y = phase || gesture ? 0 : Math.sin(time * 1.18) * 0.23
-    face.rotation.x = 0.037 * Math.sin(time * 2.1)
+    const lift = phase ? Math.cos(phase) : 0
+    const hit = ((1 + Math.sin(time * 8.6)) * 0.5) ** 2.4
+    const bend = gesture === 'prepare' ? 0.46 : gesture === 'ore' ? 0.3 : 0.17
+    torso.position.set(
+      0.026 * swing,
+      0.009 * Math.sin(time * 2.8) +
+        lift * lift * (running ? 0.063 : 0.033) -
+        (work ? 0.04 * hit * weight : 0),
+      0,
+    )
+    torso.rotation.x = (work ? (0.1 + hit * bend) * weight : 0) + (running && phase ? 0.125 : 0)
+    torso.rotation.z = -0.041 * swing
+    torso.rotation.y = gesture === 'wood' ? (hit - 0.48) * 1.21 * weight : swing * 0.123
+    face.rotation.y = phase || gesture ? -torso.rotation.y * 0.46 : Math.sin(time * 1.18) * 0.23
+    face.rotation.x = 0.031 * Math.sin(time * 2.1) + (work ? 0.13 * weight : 0)
     limbs.forEach((m, i) => {
-      const arm = limbOrder[i] === 'arm'
-      m.rotation.x = swing * 0.601 * (i === 0 || i === 3 ? 1 : -1)
-      m.rotation.z = arm ? (i === 0 ? -1 : 1) * 0.087 : 0
-      if (arm && work) m.rotation.x = -1.08 - (1 - strike) * (gesture === 'ore' ? 1.41 : 0.81)
-      if (gesture === 'wave' && i === 2) m.rotation.z = 2.37 + 0.32 * Math.sin(time * 11)
-      if (gesture === 'celebrate' && arm)
-        m.rotation.z = (i === 0 ? -1 : 1) * (2.55 + 0.27 * Math.sin(time * 10))
+      const side = i < 2 ? -1 : 1
+      if (limbOrder[i] === 'boot') {
+        const angle = -side * swing * stride
+        const airborne = Math.max(0, -side * lift)
+        const rise = airborne * airborne * (running ? 0.18 : 0.108)
+        m.rotation.x = angle * 0.7
+        m.position.set(
+          side * 0.125,
+          0.558 * Math.cos(angle * 0.7) + rise + (feet[i < 2 ? 0 : 1] ?? 0),
+          -0.16 * Math.sin(angle),
+        )
+        return
+      }
+      m.rotation.x = side * swing * stride * (running ? 1.18 : 0.9) - (running && phase ? 0.27 : 0)
+      m.rotation.z = side * 0.092
+      if (work)
+        m.rotation.x +=
+          (-1.04 - (1 - hit) * (gesture === 'ore' ? 1.43 : 0.82) + side * 0.08) * weight
+      if (gesture === 'wave' && i === 2)
+        m.rotation.z += (2.31 + 0.26 * Math.sin(time * 11)) * weight
+      if (gesture === 'celebrate')
+        m.rotation.z += side * (2.42 + 0.29 * Math.sin(time * 10)) * weight
     })
   }
 }

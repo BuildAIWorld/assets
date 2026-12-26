@@ -1,7 +1,17 @@
 import type { Geometry } from '../geometry.js'
 
 export function riverFoam(g: Geometry) {
-  g.tier(0, 0, 0, 0.155, 0, 0.155, '#dcfffc', 6, 0.23)
+  g.face(
+    [
+      [-0.12, 0, 0.009],
+      [-0.032, 0, -0.019],
+      [0.082, 0, -0.01],
+      [0.007, 0, 0.013],
+    ],
+    '#dcfffc',
+  )
+  g.tier(-0.067, 0.002, 0.029, 0.071, 0, 0.071, '#8de7dd', 5, 0.27)
+  g.tier(0.101, 0, -0.006, 0.026, 0, 0.026, '#efffff', 5, 0.65)
 }
 
 export function volcanicParticle(g: Geometry, smoke: boolean) {

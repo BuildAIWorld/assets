@@ -1,18 +1,60 @@
+import { drawTreeModel } from './treeModel.js'
 import { builtInTree, treePalette, type TreeStyle } from './trees.js'
 import type { Geometry } from '../geometry.js'
 export function drawTree(
-  g: Pick<Geometry, 'tier'>,
+  g: Geometry,
   x: number,
   y: number,
   z: number,
   size: number,
   r: () => number,
   style: TreeStyle = builtInTree,
+  detail: 'near' | 'far' | 'hit' = 'near',
+  floor?: (x: number, z: number) => number,
 ) {
   const h = size * (1.48 + r() * 0.77)
   const conifer = r() < 0.6
   const view = conifer ? (r() < 0.5 ? 'cone' : 'pine') : r() < 0.22 ? 'gold' : 'round'
   const [trunk, root, low, mid, high, tip] = treePalette(style, view)
+  if (detail !== 'hit') {
+    return drawTreeModel(
+      g,
+      {
+        format: 'tree-model/1',
+        height: 1000,
+        trunk: conifer ? 143 : 169,
+        colors: [trunk, root, low, mid, high, tip],
+        base: conifer
+          ? [
+              [235, 375, 960, 95, 0],
+              [436, 369, 780, 82, 1],
+              [651, 349, 535, 0, 3],
+            ]
+          : [
+              [319, 243, 330, 940, 0],
+              [562, 291, 940, 772, 1],
+              [853, 147, 772, 236, 3],
+            ],
+        near: conifer
+          ? [
+              [228, 317, 970, 146, 0],
+              [389, 296, 847, 114, 1],
+              [544, 278, 673, 92, 1],
+              [705, 219, 488, 56, 2],
+              [808, 192, 387, 0, 3],
+            ]
+          : undefined,
+      },
+      detail,
+      x,
+      y,
+      z,
+      size * 1.08,
+      h,
+      r() * 6.28,
+      floor,
+    )
+  }
   g.tier(x, y, z, 0.34, h * 0.65, 0.16, trunk, 7)
   g.tier(x, y, z, 0.55, 0.34, 0.27, root, 6)
   if (conifer) {

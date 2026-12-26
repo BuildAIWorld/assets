@@ -1,5 +1,5 @@
-import { waterAt, drawWater } from './water.js'
-import { mountainAt, drawPeak } from './mountains.js'
+import { waterPaint, drawWater } from './water.js'
+import { mountainPaint, drawPeak } from './mountains.js'
 import { smallRock } from '../resources/ore.js'
 import { groundAt, rockAt, type Landscape } from './appearance.js'
 import { treeAt, drawTreeModel } from '../resources/treeModel.js'
@@ -33,11 +33,12 @@ export function parcel(
   const [base, grass, middle, light] = palettes[zone % 3]!
   const rand = randomSource(seed)
   const water = y < 0.08
-  const origin = land && source && { ...source, elevation: source.elevation ?? 0, prepared }
+  const origin = source && { ...source, elevation: source.elevation ?? 0, prepared }
+  // Without a dedicated ground catalog the exploration zone owns the palette.
   const ground = origin && groundAt(land, origin)
-  const slope = origin && mountainAt(land, origin)
+  const slope = origin && mountainPaint(land, origin)
   const waterStyle =
-    water && source?.elevation !== undefined && origin ? waterAt(land, origin) : undefined
+    water && source?.elevation !== undefined && origin ? waterPaint(land, origin) : undefined
   const fallback = prepared ? '#c99c63' : water ? '#32bcce' : rand() < 0.52 ? base : grass
   const top = waterStyle?.base ?? slope?.colors[0] ?? ground?.colors[0] ?? fallback
   if (!detail) {

@@ -36,6 +36,19 @@ export function landmark<G extends Geometry>(g: G, kind: string, drawStructure: 
       : sun
         ? ['#c66b49', '#ec8850', '#ffb95f']
         : ['#608976', '#8796a0', '#fffefa']
+    // A lower spur breaks up the base of each peak.
+    g.tier(x + d * 0.245, 0.47, z - d * 0.124, d * 0.62, h * 0.32, d * 0.25, colors[0]!, 6, 0.74)
+    g.tier(
+      x + d * 0.245,
+      0.47 + h * 0.32,
+      z - d * 0.124,
+      d * 0.25,
+      h * 0.18,
+      d * 0.07,
+      colors[1]!,
+      6,
+      0.74,
+    )
     let y = 0.48
     for (const [i, a, b, t] of [
       [0, 1, 0.73, 0.32],

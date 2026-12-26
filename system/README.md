@@ -10,7 +10,7 @@ The development team reviews drawing code as core code and ships it with the cli
 | Forests, flowers, bridges, docks, lighthouses, archipelagos, routes and Council scenes | [Scenes](scenes/README.md) |
 | Villages, windmills, sample homes and colors | [Buildings](buildings/README.md) · [Materials](materials/README.md) |
 | Sailboats | [Vehicles](vehicles/README.md) |
-| Water, fog, volcanoes, foam, birth effects and selection rings | [Effects](effects/README.md) |
+| Water and canopy motion, fog, volcanoes, foam, birth effects and selection rings | [Effects](effects/README.md) |
 | 2D maps, exploration fog and simulation art | [Maps](maps/README.md) |
 | Birthplaces, resident cards, account panoramas and Council entrances | [Illustrations](illustrations/README.md) |
 | Legacy passports, seals, decorative writing and themes | [Templates](templates/README.md) |

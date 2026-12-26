@@ -8,7 +8,14 @@ export function windmillBlades(g: Geometry) {
       Math.sin(a) * r + Math.cos(a) * w,
       0,
     ]
-    g.face([corner(0.1, 0), corner(0.57, 0), corner(0.57, 0.115), corner(0.1, 0.035)], '#fff7d5')
+    for (let j = 0; j < 5; j++) {
+      const r = 0.1 + j * 0.094,
+        w = 0.035 + j * 0.016
+      g.face(
+        [corner(r, 0.016), corner(r + 0.088, 0.016), corner(r + 0.088, w + 0.016), corner(r, w)],
+        j % 2 ? '#ffedbd' : '#fff8dd',
+      )
+    }
     g.face(
       [corner(0, -0.021), corner(0.6, -0.021), corner(0.6, 0.015), corner(0, 0.015)],
       '#784027',
