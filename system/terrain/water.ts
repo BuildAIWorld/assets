@@ -1,3 +1,4 @@
+import type { Water } from '@myaiworld/assets/schemas/landscape.mjs'
 import type { Geometry } from '../geometry.js'
 import { randomSource } from '../random.js'
 import type { Landscape } from './appearance.js'
@@ -24,7 +25,8 @@ export function waterAt(
 ) {
   if (!land?.water || !Number.isInteger(p.elevation) || p.elevation > 0 || p.elevation < -3) return
   const state = land.environment?.get(p.x + ',' + p.z)
-  const model = land.water.get(state?.waterStyle ?? 'default') ?? land.water.get('default')
+  const model: Water | undefined =
+    land.water.get(state?.waterStyle ?? 'default') ?? land.water.get('default')
   if (!model) return
   const colors = (state?.season && model.palette[state.season]) ?? model.palette.base
   const ice = (state?.waterIce ?? 0) / 10000

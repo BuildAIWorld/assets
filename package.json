@@ -5,6 +5,8 @@
   "version": "0.2.0",
   "files": [
     "dist",
+    "node.mjs",
+    "node.d.mts",
     "schemas/*.mjs",
     "schemas/*.d.mts",
     "system/buildings/*.json",
@@ -15,6 +17,7 @@
     "*.css"
   ],
   "exports": {
+    "./node": "./node.mjs",
     "./models.js": "./dist/models.js",
     "./interface.js": "./dist/interface.js",
     "./mapArt.js": "./dist/mapArt.js",
@@ -24,13 +27,15 @@
     "./package.json": "./package.json"
   },
   "scripts": {
+    "sdk:pack": "node sdk-package.mjs",
+    "sdk:check": "node sdk-check.mjs",
     "build": "tsc && node build.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --test assets.test.mjs",
     "check": "npm run typecheck && npm run build && npm test"
   },
   "dependencies": {
-    "@myaiworld/game-core": "0.2.0",
+    "@myaiworld/game-core": "0.3.0",
     "@myaiworld/protocol": "0.2.0",
     "earcut": "^3.2.5"
   },
@@ -43,8 +48,8 @@
     }
   },
   "devDependencies": {
-    "react": "^19.2.0",
     "@types/react": "^19.2.0",
+    "react": "^19.2.0",
     "typescript": "~5.9.3",
     "vite": "^8.0.0"
   }

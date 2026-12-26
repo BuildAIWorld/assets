@@ -1,3 +1,4 @@
+import type { Mountain } from '@myaiworld/assets/schemas/landscape.mjs'
 import type { Geometry } from '../geometry.js'
 import { varietyAt } from '../resources/variety.js'
 import type { Landscape } from './appearance.js'
@@ -10,7 +11,7 @@ export function mountainAt(
   const selected = varietyAt(style.mountains, plot)
   if (!selected) return
   const state = style.environment?.get(plot.x + ',' + plot.z)
-  const { model } = selected
+  const model: Mountain = selected.model
   const palette = model.palette
   const wet = state?.wet ? palette.wet : undefined
   const season = state?.season ? palette[state.season] : undefined

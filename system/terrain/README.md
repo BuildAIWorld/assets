@@ -29,3 +29,5 @@ The optional frost flag tints the selected ground palette below the snow layer. 
 The optional fifth argument of `landscape` defaults to true. Pass false for walking views to omit survey dashes and stakes while preserving ground seams and terrain.
 
 [Relief](relief.ts) takes optional per-cell tenure from the host. Only mine gets a flag. The origin keeps a gold border regardless of title. Build the moving locator separately from the cached district. The assets root tests cover mixed titles.
+
+The mountainAt and waterAt model types use the public @myaiworld/assets/schemas/landscape.mjs declarations. Run npm run sdk:check from the repository root to verify NodeNext resolution in the packed SDK.
