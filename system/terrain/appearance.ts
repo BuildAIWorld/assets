@@ -1,3 +1,4 @@
+import { blend } from '../materials/surfaces.js'
 import groundSample from './ground.json' with { type: 'json' }
 import { landscapePart } from '@myaiworld/assets/schemas/landscape.mjs'
 import type {
@@ -101,12 +102,32 @@ const groundSampleModel = landscapePart(
   new TextEncoder().encode(JSON.stringify(groundSample)),
   'ground',
 )
+// Smooth bands in original plot space. No dependencies on weather, stock,
+// stream order or unrevealed neighbours. Explicit materials always win.
+function sandWeight(x: number, z: number) {
+  const dry =
+    0.58 * Math.sin(0.49 * x + 0.34 * z) +
+    0.34 * Math.sin(0.82 * z - 0.17 * x) -
+    0.22 * Math.cos(0.96 * x - 0.31 * z) +
+    0.07 * Math.sin(2.24 * x + z)
+  const t = Math.max(0, Math.min(1, (dry - 0.24) / 0.36))
+  return t * t * (3 - 2 * t)
+}
+
 export function groundPaint(style: Landscape | undefined, p: Parameters<typeof groundAt>[1]) {
   if (p.elevation !== 1 && p.elevation !== 2) return
-  return groundAt(
-    style?.ground || groundSampleModel.kind !== 'ground'
-      ? style
-      : { ground: groundSampleModel, environment: landClimate(style, p) },
-    p,
+  const environment = landClimate(style, p)
+  const state = environment?.get(p.x + ',' + p.z)
+  const ground =
+    style?.ground ?? (groundSampleModel.kind === 'ground' ? groundSampleModel : undefined)
+  const material = groundAt({ ground, environment }, p)
+  if (!material || !ground || p.prepared || state?.surface) return material
+  const dry = sandWeight(p.x, p.z)
+  if (dry === 0) return material
+  const sand =
+    (state?.groundSnow && ground.sand.snow) || (state?.wet && ground.sand.wet) || ground.sand.base
+  const colors = material.colors.map((c, i) =>
+    i < 3 ? blend(c, state?.frost && !state.groundSnow ? frostTint(sand[i]!) : sand[i]!, dry) : c,
   )
+  return { ...material, surface: dry >= 0.5 ? ('sand' as const) : ('grass' as const), colors }
 }

@@ -1,7 +1,7 @@
 import { waterPaint, drawWater } from './water.js'
 import { mountainPaint, drawPeak } from './mountains.js'
 import { smallRock } from '../resources/ore.js'
-import { groundAt, rockAt, type Landscape } from './appearance.js'
+import { groundPaint, rockAt, type Landscape } from './appearance.js'
 import { treeAt, drawTreeModel } from '../resources/treeModel.js'
 import { builtInTree, treePalette, type TreeAppearance } from '../resources/trees.js'
 import type { Geometry } from '../geometry.js'
@@ -34,8 +34,10 @@ export function parcel(
   const rand = randomSource(seed)
   const water = y < 0.08
   const origin = source && { ...source, elevation: source.elevation ?? 0, prepared }
-  // Without a dedicated ground catalog the exploration zone owns the palette.
-  const ground = origin && groundAt(land, origin)
+  // Known plots share materials with the walking and atlas views.
+  const material = origin && groundPaint(land, origin)
+  // Standalone exploration also renders legacy scenes with a zone palette.
+  const ground = land?.ground || material?.surface === 'sand' ? material : undefined
   const slope = origin && mountainPaint(land, origin)
   const waterStyle =
     water && source?.elevation !== undefined && origin ? waterPaint(land, origin) : undefined

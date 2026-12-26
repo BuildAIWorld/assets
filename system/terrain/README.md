@@ -4,7 +4,7 @@
 
 Previews and exploration islands share [inventory trees](../resources/README.md). Previews use the base outline. Exploration selects the distant shape using original coordinates. Preserve ground, ore, shadows and regional detail when changing species.
 
-[appearance.ts](appearance.ts) provides `Landscape`, `groundAt` and `rockAt`. Use [ground data](ground.json) only at known elevations 1 and 2. Read public surfaces at the original coordinates. Default to grass and use soil for prepared plots. Prefer available snow, wet, seasonal and base palettes in that order. Walking uses grass height, patches and flowers but omits tufts on snow, soil and sand. Previews and exploration share ground color, shadow and ore selection. Keep elevation, preparation and ownership detail. Use built-in art when catalogs are absent.
+[appearance.ts](appearance.ts) provides `Landscape`, `groundAt` and `rockAt`. Use [ground data](ground.json) only at known elevations 1 and 2. Read public surfaces at the original coordinates. Keep the legacy groundAt grass fallback. For rendering, groundPaint uses continuous original-coordinate bands to mix meadow and sand when no material is specified. Explicit surfaces take precedence. Prepared plots always use soil. Prefer available snow, wet, seasonal and base palettes in that order. Walking uses grass height, patches and flowers but omits tufts on snow, soil and sand. Previews and exploration share ground color, shadow and ore selection. Keep elevation, preparation and ownership detail. Use built-in art when catalogs are absent. Curved sand furrows and clustered grasses are decorative. They do not change the surveyed surface.
 
 <a id="已揭晓地块的山体"></a>
 
@@ -12,7 +12,7 @@ Previews and exploration islands share [inventory trees](../resources/README.md)
 
 [mountains.ts](mountains.ts) uses `mountainAt` to select [mountains](../../schemas/README.md#mountains-and-slope-snow) from `Landscape.mountains` on revealed, unprepared plots at original elevation 3 or 4. Select by original coordinates and ID. Prefer wet, seasonal and base palettes in that order. Cover rock above the snow line only with `slopeSnow`. Other groups work without mountains.
 
-`drawPeak` splits a fixed outline at the snow line. Local previews show strata. Islands, detailed exploration and close rubble use up to six sides. Simplified exploration uses base color. `rockFloor` draws the walkable triangulated relief, strata and scree. `mountainSymbol` reuses peak proportions and snow line. `peaks.ts` maintains decorative navigation ridges independently.
+`drawPeak` splits a fixed outline at the snow line. Local previews show strata. Islands, detailed exploration and close rubble use up to six sides. Simplified exploration uses base color. `rockFloor` draws the walkable triangulated relief, strata and scree. Lower narrow peaks can have grassy shoulders. Broad summits use stepped bluffs, sharp crests use ribs. Slope snow follows exposure above the configured line. `mountainSymbol` reuses peak proportions and snow line. `peaks.ts` maintains decorative navigation ridges independently.
 
 <a id="水域与冰雪覆盖"></a>
 

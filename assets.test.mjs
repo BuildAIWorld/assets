@@ -252,3 +252,163 @@ test('open banks require visible land and ice leaves no ripples above its plates
   }
   assert.equal(kinds.size, 4)
 })
+
+test('all articulated residents hold the contact foot and recover forward in both gaits', async () => {
+  const { drawExplorer } = await import('@myaiworld/assets/models.js')
+  const g = { tier() {}, box() {}, face() {} }
+  const joint = () => ({
+    position: {
+      set(x, y, z) {
+        Object.assign(this, { x, y, z })
+      },
+    },
+    rotation: { x: 0, y: 0, z: 0 },
+  })
+  for (let id = 1; id <= 24; id++) {
+    const style = drawExplorer(id, g, g)
+    const torso = joint(),
+      head = joint(),
+      parts = []
+    const pose = style.rig(torso, head, (name, draw, parent) => {
+      draw(g)
+      const part = { ...joint(), name, parent }
+      parts.push(part)
+      return part
+    })
+    assert.equal(parts.length, 12)
+    const boot = parts.find((p) => p.name === 'boot')
+    const knee = boot.parent,
+      hip = knee.parent
+    // Reconstruct the sole from the actual three transforms, not the curve.
+    function sole(phase, run) {
+      pose(0, phase, undefined, run, 1, [], { moving: 1, air: 0, water: 0, swim: 0, crouch: 0 })
+      const a = hip.rotation.x,
+        b = a + knee.rotation.x,
+        c = b + boot.rotation.x
+      return {
+        pitch: c,
+        z:
+          hip.position.z +
+          knee.position.y * Math.sin(a) +
+          boot.position.y * Math.sin(b) -
+          0.079 * Math.sin(c),
+        y:
+          hip.position.y +
+          knee.position.y * Math.cos(a) +
+          boot.position.y * Math.cos(b) -
+          0.079 * Math.cos(c),
+      }
+    }
+    for (const run of [false, true]) {
+      const d = style.strideLength(run)
+      for (let i = -15; i <= 15; i++) {
+        const at = i / 100,
+          foot = sole(2 * Math.PI * at, run)
+        assert.ok(Math.abs(foot.y) < 1e-6 && Math.abs(foot.z + at * d) < 1e-6)
+      }
+      const back = sole(Math.PI - 0.25, run),
+        front = sole(Math.PI + 0.25, run)
+      assert.ok(back.y > (run ? 0.15 : 0.05) && front.y > (run ? 0.15 : 0.05) && front.z > back.z)
+      const steps = (2 * (run ? 4.2 : 2)) / d
+      assert.ok(Math.abs(steps - (run ? 3.68 : 2.63)) < 0.02)
+      // Test a complete cycle. The head is a child of the spine, so checking
+      // only the root or the torso translation misses bob from rotation.
+      const heights = [],
+        lift = []
+      let previousBend
+      for (let i = 0; i < 360; i++) {
+        const foot = sole((i * Math.PI) / 180, run)
+        const pitch = Math.sin(foot.pitch)
+        const clear = Math.min(foot.y + 0.105 * pitch, foot.y - 0.21 * pitch)
+        assert.ok(clear >= -1e-6)
+        // The active heel/toe pivot stays planted until push-off.
+        const at = i < 180 ? i / 360 : i / 360 - 1
+        if (Math.abs(at) < (run ? 0.157 : 0.254)) {
+          const pivot = foot.pitch > 0 ? 0.21 : -0.105
+          assert.ok(Math.abs(foot.z + at * d + pivot * (Math.cos(foot.pitch) - 1)) < 1e-6)
+        }
+        if (previousBend !== undefined)
+          assert.ok(Math.abs(previousBend - knee.rotation.x) < (run ? 0.053 : 0.025))
+        previousBend = knee.rotation.x
+        lift.push(clear)
+        heights.push(
+          style.scaleY *
+            (torso.position.y +
+              head.position.y * Math.cos(torso.rotation.x) * Math.cos(torso.rotation.z)),
+        )
+        if (i === 90 || i === 270) assert.ok(parts[0].rotation.x * foot.z > 0)
+      }
+      const high = Math.max(...lift)
+      assert.ok(run ? high > 0.15 && high < 0.23 : high > 0.05 && high < 0.08)
+      assert.ok(Math.max(...heights) - Math.min(...heights) <= (run ? 0.05 : 0.02))
+    }
+    for (const gesture of [undefined, 'wood', 'ore', 'prepare', 'wave', 'celebrate']) {
+      for (const v of [0, 0.5, 1]) {
+        pose(0.43, 1.4, gesture, true, 1, [], { moving: 1, air: v, water: 0, swim: 0, crouch: 0 })
+        assert.ok(knee.rotation.x > 0)
+        pose(0.43, 1.4, gesture, false, 1, [], { moving: v, air: 0, water: 1, swim: 1, crouch: 0 })
+        assert.ok(torso.position.y + Math.cos(torso.rotation.x) * head.position.y > 0)
+        for (const part of parts) assert.ok(Object.values(part.rotation).every(Number.isFinite))
+      }
+    }
+    // At mid-pull one arm is underwater, the other clears the surface.
+    pose(0, Math.PI, undefined, false, 1, [], { moving: 1, air: 0, crouch: 0, swim: 1, water: 1 })
+    const arms = parts.filter((p) => p.name === 'upper arm')
+    const down = arms.map((m) => Math.cos(m.rotation.x + torso.rotation.x))
+    assert.ok(down[0] > 0.9 && down[1] < -0.9)
+    pose(0)
+    assert.equal(torso.rotation.x, 0)
+    assert.equal(parts[1].rotation.z, 0)
+  }
+})
+
+test('surface bands respect known materials, prepared soil and snow', async () => {
+  const { groundPaint } = await import('./dist/system/terrain/appearance.js')
+  const p = { x: 0, z: 0, elevation: 1 }
+  const land = (state) => ({ environment: new Map([[p.x + ',' + p.z, state]]) })
+  assert.equal(groundPaint(undefined, p).surface, 'grass')
+  p.z = 2
+  assert.equal(groundPaint(undefined, p).surface, 'sand')
+  assert.equal(groundPaint(land({ groundSnow: true }), p).surface, 'sand')
+  assert.equal(groundPaint(land({ surface: 'grass' }), p).surface, 'grass')
+  assert.equal(groundPaint(land({ surface: 'sand' }), { ...p, prepared: true }).surface, 'soil')
+  assert.equal(groundPaint(undefined, { ...p, elevation: 3 }), undefined)
+})
+
+test('resident hair covers the temples and nape below every hat', async () => {
+  const { drawExplorer } = await import('@myaiworld/assets/models.js')
+  for (let model = 1; model <= 24; model++) {
+    const edges = []
+    const body = { face() {}, box() {}, tier() {} }
+    // Slice the mesh just above the ears. A continuous outer surface must
+    // sit beyond the skin all the way between the two temples.
+    const head = {
+      ...body,
+      face(points) {
+        const hits = []
+        for (let i = 0; i < points.length; i++) {
+          const [x, y, z] = points[i],
+            [u, v, w] = points[(i + 1) % points.length]
+          if (y < 0.303 === v < 0.303) continue
+          const t = (0.303 - y) / (v - y)
+          hits.push([x + t * (u - x), z + t * (w - z)])
+        }
+        if (hits.length === 2) edges.push(hits)
+      },
+    }
+    drawExplorer(model, body, head)
+    for (let i = 0; i <= 32; i++) {
+      const angle = Math.PI * (0.5 + i / 32)
+      const x = Math.sin(angle),
+        z = Math.cos(angle)
+      const covered = edges.some(([[a, b], [c, d]]) => {
+        const left = a * z - b * x,
+          right = c * z - d * x
+        if (left * right > 0 || left === right) return false
+        const k = left / (left - right)
+        return (a + k * (c - a)) * x + (b + k * (d - b)) * z > 0.38
+      })
+      assert.ok(covered, 'model ' + model + ', ray ' + i)
+    }
+  }
+})

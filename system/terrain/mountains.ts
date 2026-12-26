@@ -18,10 +18,20 @@ export function mountainPaint(
   p: { x: number; z: number; elevation?: number; prepared?: boolean },
 ) {
   if (p.prepared || (p.elevation !== 3 && p.elevation !== 4)) return
-  return mountainAt(
+  const slope = mountainAt(
     land?.mountains ? land : { mountains: defaults, environment: landClimate(land, p) },
     p,
   )
+  if (!slope || land?.mountains || !meadowSlope(p, slope.model)) return slope
+  // Vegetation is a surface treatment. Keep the selected rock strata and snow.
+  const colors: [string, string, string, string] = [...slope.colors]
+  colors[0] = blend(colors[0]!, '#7fa657', 0.72)
+  colors[2] = blend(colors[2]!, '#557b4f', 0.54)
+  return { ...slope, colors }
+}
+
+function meadowSlope(p: { x: number; z: number; elevation?: number }, model: Mountain) {
+  return p.elevation === 3 && model.summit < 400 && hash(p.x + 21, p.z - 17) > 0.36
 }
 
 export function mountainAt(
@@ -146,6 +156,8 @@ function gridFor(p: Site, model: Mountain) {
     c = Math.cos(angle),
     s = Math.sin(angle)
   const grid: Point[] = []
+  const hill = meadowSlope(p, model)
+  const mesa = model.summit >= 400
   for (let z = -8; z <= 8; z++)
     for (let x = -8; x <= 8; x++) {
       const u = x * c - z * s,
@@ -156,7 +168,19 @@ function gridFor(p: Site, model: Mountain) {
       const shoulder = 0.25 * Math.max(0, 1 - Math.hypot(u + 3.5, v - 1.7) / 5)
       const noise = hash(p.x * 16 + x, p.z * 16 + z)
       const rise = (p.elevation === 4 ? 2.95 : 2.06) * model.height * 0.001
-      const h = border * (rise * (crest + shoulder) * (0.91 + 0.09 * noise) + 0.06 + 0.1 * noise)
+      // Broad shoulders on grass, a stepped escarpment under a level cap
+      // on mesas, and a sharp spine with secondary buttresses on bare peaks.
+      const rib = 0.5 + 0.5 * Math.cos(3 * Math.atan2(u, v) + 0.83 * v)
+      const profile = hill
+        ? (0.81 * crest ** 1.23 + 0.76 * shoulder) * (0.98 + noise * 0.02)
+        : mesa
+          ? crest > 0.965
+            ? 1
+            : crest * 0.83 +
+              (Math.floor(crest * model.layers) * 0.14) / model.layers +
+              shoulder * 0.41
+          : (crest + 0.79 * shoulder) * (0.9 + 0.12 * noise + 0.16 * rib * (1 - crest))
+      const h = border * (rise * profile + 0.047 + 0.056 * noise)
       grid.push([x, h, z])
     }
   surfaces.set(p, { key, grid })
@@ -216,6 +240,7 @@ export function rockFloor(
     )
   const shift = ([u, h, v]: Point): Point => [x + u, h, z + v]
   const middle = blend(colors[0], colors[2], 0.55)
+  const grass = meadowSlope(p, model)
   surface.triangles((a, b, c) => {
     const u = (a[0] + b[0] + c[0]) / 3,
       v = (a[2] + b[2] + c[2]) / 3
@@ -232,7 +257,8 @@ export function rockFloor(
           : band % 3 === 0
             ? middle
             : colors[0]
-    const color = snow && height >= line && gradient < 0.98 ? snow[dx > 0 ? 1 : 0] : tone
+    const sheltered = gradient < 0.52 || (gradient < 0.91 && dx < 0.28)
+    const color = snow && height >= line && sheltered ? snow[dx > 0 ? 1 : 0] : tone
     g.face([shift(a), shift(b), shift(c)], color, 0.92 + 0.24 * dx - 0.17 * dz + random() * 0.08)
   })
   // Angular talus and exposed seams follow the same local facets as the ground.
@@ -242,7 +268,21 @@ export function rockFloor(
     const { height: h, dx, dz } = surface.sample(u, v)
     const w = 0.12 + random() * 0.47
     const tone = snow && h >= line ? snow[0] : colors[(i % 3) + 1]!
-    if (i % 3 === 0 && h < rise * 0.62) {
+    if (grass && Math.hypot(dx, dz) < 0.43) {
+      for (let j = -2; j <= 2; j++) {
+        const a = u + j * 0.054,
+          b = v + 0.04 * Math.cos(j)
+        const base = surface.sample(a, b).height
+        g.face(
+          [
+            [x + a - 0.038, base - 0.028, z + b],
+            [x + a + 0.043, base - 0.02, z + b],
+            [x + a + j * 0.048, base + 0.13 + w * 0.29, z + b + 0.04],
+          ],
+          snow && h >= line ? snow[j % 2 ? 0 : 1] : j % 2 ? '#bed77a' : '#587a3f',
+        )
+      }
+    } else if (i % 3 === 0 && h < rise * 0.62) {
       g.tier(x + u, h - 0.13, z + v, w, 0.15 + w * 0.18, w * 0.46, tone, 5, 0.71)
     } else {
       const k = w / (Math.hypot(dx, dz) || 1)

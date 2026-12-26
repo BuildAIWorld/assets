@@ -23,17 +23,46 @@ vec3 waterLight(vec3 ink,vec2 p,float t,float kind,float bank,float channel) {
   a=mix(a,back,river*lane*(1.-channel));
   float b=waterNoise(uv.yx*scale.yx*1.76+vec2(mix(-.87,1.8,channel)*phase,.25*t)+1.2*a);
   float wave=.63*a+.37*b;
+  // Streaks stretch along the channel, ripples cross in two directions,
+  // long offshore ridges fold and brighten as they reach the shallows.
+  float streamTime=.89*phase+.39*sin(phase*.33);
+  float streak=waterNoise(uv*vec2(3.31,1.74)+vec2(.17*t,1.51*phase));
+  float drift=mix(streak,waterNoise(uv*vec2(4.21,2.04)-vec2(.26*t,1.2*phase)),lane*(1.-channel));
+  float filaments=sin(uv.x*22.+2.3*waterNoise(uv*vec2(1.8,.85)+vec2(.17*t,streamTime))+.94*pulse);
+  float ribbon=smoothstep(.71,.99,filaments)*smoothstep(-.12,.68,drift)*(.38+.62*abs(a));
+  float ripple=cos(dot(uv,vec2(6.7,3.2))+1.93*t+1.84*pulse);
+  float roll=sin(dot(uv,vec2(1.85,3.76))*(1.45-.29*kind)+1.51*t+.96*pulse);
+  wave+=river*.24*ribbon+(1.-river)*(1.-swell)*.18*ripple+swell*.29*roll;
   float crest=smoothstep(.49,.83,wave)*(.65+.35*pulse);
   float glint=smoothstep(.58,.92,b)*smoothstep(.14,.8,a);
   float foam=(1.-smoothstep(.02,.41+.16*eddy,bank))*smoothstep(-.24,.48,b+.52*a);
   float breaker=(1.-offshore)*smoothstep(.58,.95,cos(bank*9.+t*2.1+pulse*1.6));
   vec3 c=ink*(.93+.09*wave+.09*pulse)+vec3(.04,.11,.075)*(1.-offshore);
-  return mix(c,vec3(.89,1.,.97),min(.93,.44*crest+.64*glint+.72*foam+.21*breaker));
+  return mix(c,vec3(.89,1.,.97),min(.93,.42*crest+.57*glint+.79*foam+(.16+swell*.32)*breaker+.33*river*ribbon));
 }
+`
+
+// Only hosts that bind a wake uniform append this fragment. Floes and bank
+// polygons are above the animated surface, so their depth hides the wake.
+const swimmer = `
+  if (artAnchor.w>=0. && artWake.w>0. && artLocal.y>=-.0001 && artLocal.y<.0025) {
+    vec2 offset=artLocal.xz+artClock.yz-artWake.xy;
+    vec2 direction=vec2(sin(artWake.z),cos(artWake.z));
+    float trail=-dot(offset,direction);
+    float side=dot(offset,vec2(direction.y,-direction.x));
+    float impact=length(offset)+.045*sin(side*12.+artClock.x*4.);
+    float splash=smoothstep(.84,.98,waterNoise(offset*vec2(23.,15.)+artClock.x*3.));
+    splash*=1.-smoothstep(.36,.78,impact);
+    float rings=smoothstep(.68,1.,cos(impact*18.-artClock.x*6.))*(1.-smoothstep(.31,1.46,impact));
+    float wake=1.-smoothstep(.025,.17,abs(abs(side)-.26-.32*trail+.048*sin(9.*trail-4.*artClock.x)));
+    wake*=smoothstep(-.25,.4,trail)*(1.-smoothstep(.48,2.16,trail));
+    baseColor.rgb=mix(baseColor.rgb,vec3(.86,1.,.99),min(.88,(.38*rings+.69*wake+.82*splash)*artWake.w));
+  }
 `
 
 // Inputs are local geometry positions even when the host rebases a retained mesh.
 export const surfaceMotion = {
+  swimmer,
   vertex: {
     CUSTOM_VERTEX_DEFINITIONS: 'varying vec3 artLocal;',
     CUSTOM_VERTEX_UPDATE_POSITION: `
