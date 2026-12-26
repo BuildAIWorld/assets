@@ -10,10 +10,15 @@
 
 素材需求或格式变更先更新 docs 并确认。制作后校验授权、规范和摘要，预览最终字节、验收并发布版本化内容，保留可回退版本。兼容的动态纯数据只切换已审核清单，禁止执行投稿代码。内置模型、纹理代码或接口变化再更新 assets SDK，禁止将私人原件和组织投稿打入 npm。
 
-两类 SDK 均须独立构建、测试、审包并在空项目验证安装及类型。经授权发布 npm，复验注册表包后受影响应用才能分别锁定版本、适配并回归。禁止新增兄弟源码、dist 或本地归档依赖。候选包只用于隔离验证，旧应用在迁移前保留原锁。发布、部署与推送单独授权。
+两类 SDK 均须独立构建、测试、审包并在空项目验证安装及类型。经授权由 GitHub Actions 发布到 npm，回读通过后受影响应用才能分别锁定版本、适配并回归。禁止新增兄弟源码、dist 或本地归档依赖。候选包只用于隔离验证，旧应用在迁移前保留原锁。发布、部署与推送单独授权。
 
-Web、Council 和官网从 npm 精确锁定 @myaiworld/assets，提交对应锁文件。升级前核验正式归档摘要和独立安装，应用 CI 不检出素材仓制包。历史 game.json 与 world-node 继续保留原归档。
+Web、Council 和官网从 npm 精确锁定 @myaiworld/assets，提交对应锁文件。升级前核验正式归档摘要和独立安装，应用 CI 不检出素材仓制包。当前 world-node 与 Web 对齐 npm 版本，仅历史 game.json 检出保留旧包重建路径。
 
 ## npm 自动发布
 
-遵循 [OPS-0020](../docs/development/devops/README.md#ops-0020)。只在 sdk-package.mjs 更新公开版本，禁止直接发布私有工作区。先审核素材权属和输入摘要，验证 sdk:check，并在 main 只读演练 publish.yml。逐版本获授权后由管理员推送 assets-sdk-vX.Y.Z，禁止移动或删除标签。仅发布作业使用 npm OIDC。回读失败先查注册表，禁止盲目重发。核实精确版本、摘要和隔离安装后才升级三端。
+按 [OPS-0020](../docs/development/devops/README.md#ops-0020) 执行。由本仓 GitHub Actions 的 [publish.yml](.github/workflows/publish.yml) 发布。`@myaiworld/assets` 用 `assets-sdk-vX.Y.Z`。只在 `sdk-package.mjs` 更新公开版本，禁止发布私有工作区。先审核素材权属与输入摘要，运行 `npm run check` 和 `npm run sdk:check`。
+
+1. 手动更新公开包版本，验证测试、导出及隔离安装。将改动经授权推送到 main，普通推送与 PR 不会发布 npm。
+2. 在 main 手动运行 `publish.yml`，将完整标签名填入 `candidate` 做只读演练。确认 CI、演练和待发布提交一致。演练不会发布。
+3. 逐包、逐版本取得明确发布授权后，由管理员在已验证的 main 提交上创建并推送对应受保护标签。禁止移动或删除标签。仅 GitHub 托管的发布作业通过 npm Trusted Publishing（OIDC）发布已校验的归档并生成来源证明，禁止本地直接发版或使用长期 npm 令牌。
+4. 等待 `verify` 从公共注册表回读，核对精确版本、SHA-512 和独立安装结果。相同版本且摘要一致仅复验，摘要冲突立即停止。超时先核实 npm 状态，禁止盲目重发。通过后才可升级消费端，发包不自动部署应用。
