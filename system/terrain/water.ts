@@ -61,7 +61,7 @@ function waves(s: Surface, near: boolean, paint: Paint) {
     const w = ((near ? 0.056 : 0.11) * (0.52 + random() * 0.48) * model.length) / 1000
     const d = near ? 0.0022 : 0.016
     const tone = colors[i % 3 === 0 ? 2 : i % 3 === 1 ? 3 : 4]
-    const ink = near ? blend(s.base, tone, 0.46) : tone
+    const ink = near ? blend(s.base, tone, model.pattern === 'stream' ? 0.56 : 0.49) : tone
     const layer = 1 + i / count
     if (near && model.pattern === 'stream') {
       const reach = w * 0.98
@@ -192,6 +192,12 @@ function floes(s: Surface, near: boolean, paint: Paint) {
     const plate = inset(ice === 1 ? 0.985 : 0.91)
     paint(plate, model.ice[i % 3 ? 1 : 2], 4)
     paint([plate[0]!, plate[1]!, center], model.ice[i % 3 ? 2 : 1], 5)
+    if (near) {
+      // Two faces meet at the beveled lip. Keep the seam below the snow cap.
+      const inner = inset(ice === 1 ? 0.917 : 0.845)
+      paint([plate[1]!, plate[2]!, inner[2]!, inner[1]!], model.ice[2], 5.2)
+      paint([plate[2]!, plate[3] ?? plate[0]!, inner[2]!], model.ice[0], 5.3)
+    }
     if (snow > 0) {
       const cover = inset((ice === 1 ? 0.94 : 0.86) * Math.sqrt(snow))
       paint(cover, model.snow[1], 6)
@@ -236,6 +242,7 @@ export function drawBank(g: Geometry, x: number, y: number, z: number, sx: numbe
     return {
       lip: point(0, -0.009),
       gravel: point(width * 0.55, -0.126 + 0.051 * Math.sin(t * 1.9)),
+      wet: point(width * 0.87, y + 0.066 + 0.019 * Math.cos(3 * t)),
       edge: point(width, y - 0.002),
       width,
     }
@@ -250,9 +257,14 @@ export function drawBank(g: Geometry, x: number, y: number, z: number, sx: numbe
       0.91 + 0.08 * Math.cos(t * 2),
     )
     g.face(
-      [a.gravel, b.gravel, b.edge, a.edge],
+      [a.gravel, b.gravel, b.wet, a.wet],
       i % 5 ? '#8d795f' : '#958669',
       0.87 + 0.12 * Math.sin(t * 3),
+    )
+    g.face(
+      [a.wet, b.wet, b.edge, a.edge],
+      i % 4 ? '#495958' : '#606758',
+      0.91 + 0.076 * Math.cos(t),
     )
     if (i % 7 === 3 || i % 7 === 4) {
       const d = b.width * (i % 2 ? 0.9 : 0.67)

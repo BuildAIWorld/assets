@@ -29,12 +29,15 @@ export function archipelago(g: Geometry) {
     [28, 14, 8],
     [3, 29, 10],
   ] as const) {
+    g.tier(x, -0.627, z, size * 1.32, 0.092, size * 1.29, '#51c5cb', 8, 0.743)
+    g.tier(x, -0.535, z, size * 1.19, 0.081, size * 1.154, '#9ee6ce', 7, 0.746)
     g.tier(x, -1.4, z, size + 1, 1.6, size, '#ffda85', 7, 0.72)
     g.tier(x, 0.2, z, size, 0.73, size * 0.86, '#8dc946', 7, 0.71)
     g.tier(x, 0.92, z, size * 0.74, 1.43, size * 0.37, '#598f57', 8, 0.68)
     g.tier(x, 0.174, z, size * 1.065, 0.041, size * 1.03, '#f8dc9c', 7, 0.73)
     for (const side of [-1, 1]) {
       const u = x + size * 0.18 * side
+      g.tier(u, 0.863, z + size * 0.16, 0.28 * size, 0.86, 0.132 * size, '#6aa54d', 6, 0.79)
       g.tier(u, 0.93, z, 2.5, 2.7, 0.1, '#107562', 6)
       g.tier(u, 2.1, z, 1.9, 2, 0.05, '#31bc73', 6)
     }

@@ -89,6 +89,13 @@ export function drawExplorer(model: number, body: Geometry, mesh: Geometry) {
       }
       hat(0.501, 0.69, style === 'mage' ? 0.41 : 0.172, style === 'mage' ? 0.026 : 0.48, felt)
       hat(0.509, 0.7, 0.063, 0.64, style === 'straw' ? coat : trim)
+      if (style === 'ranger') {
+        const pin: [number, number, number] = [-0.243, 0.534, 0.237]
+        const tip: [number, number, number] = [-0.447, 0.769, 0.08]
+        head.face([pin, [-0.295, 0.715, 0.157], tip], blend(trim, white, 0.54))
+        head.face([pin, tip, [-0.398, 0.599, 0.178]], trim, 0.74)
+        head.tier(pin[0], 0.506, pin[2], 0.091, 0.077, 0.067, gold, 6)
+      }
       if (style === 'plume') head.tier(-0.28, 0.51, 0.08, 0.119, 0.358, 0.022, trim, 6)
       if (style === 'bonnet') box(0.29, 0.465, 0.225, 0.145, 0.155, 0.084, coat)
       break

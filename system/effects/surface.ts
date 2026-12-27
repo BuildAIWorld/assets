@@ -33,11 +33,17 @@ vec3 waterLight(vec3 ink,vec2 p,float t,float kind,float bank,float channel) {
   float ripple=cos(dot(uv,vec2(6.7,3.2))+1.93*t+1.84*pulse);
   float roll=sin(dot(uv,vec2(1.85,3.76))*(1.45-.29*kind)+1.51*t+.96*pulse);
   wave+=river*.24*ribbon+(1.-river)*(1.-swell)*.18*ripple+swell*.29*roll;
-  float crest=smoothstep(.49,.83,wave)*(.65+.35*pulse);
+  // Break the rolling highlights into short, hard-edged facets. Their phase
+  // uses the same world coordinates as the swell on the next tile.
+  float lip=smoothstep(.27,.51,wave)*(1.-smoothstep(.54,.71,wave));
+  float crest=smoothstep(.58,.86,wave)*(.63+.37*pulse);
+  float facets=lip*smoothstep(-.14,.58,b+.35*pulse);
   float glint=smoothstep(.58,.92,b)*smoothstep(.14,.8,a);
   float foam=(1.-smoothstep(.02,.41+.16*eddy,bank))*smoothstep(-.24,.48,b+.52*a);
   float breaker=(1.-offshore)*smoothstep(.58,.95,cos(bank*9.+t*2.1+pulse*1.6));
-  vec3 c=ink*(.93+.09*wave+.09*pulse)+vec3(.04,.11,.075)*(1.-offshore);
+  vec3 c=ink*(.96+.12*wave+.086*pulse)+vec3(.09,.16,.091)*(1.-offshore);
+  c+=vec3(.023,.054,.092)*offshore*(1.-river*.54);
+  c=mix(c,vec3(.57,.94,.89),facets*(.27+swell*.12));
   return mix(c,vec3(.89,1.,.97),min(.93,.42*crest+.57*glint+.79*foam+(.16+swell*.32)*breaker+.33*river*ribbon));
 }
 `
@@ -56,7 +62,7 @@ const swimmer = `
     float rings=smoothstep(.68,1.,cos(impact*18.-artClock.x*6.))*(1.-smoothstep(.31,1.46,impact));
     float wake=1.-smoothstep(.025,.17,abs(abs(side)-.26-.32*trail+.048*sin(9.*trail-4.*artClock.x)));
     wake*=smoothstep(-.25,.4,trail)*(1.-smoothstep(.48,2.16,trail));
-    baseColor.rgb=mix(baseColor.rgb,vec3(.86,1.,.99),min(.88,(.38*rings+.69*wake+.82*splash)*artWake.w));
+    baseColor.rgb=mix(baseColor.rgb,vec3(.86,1.,.99),min(.88,(.31*rings+.76*wake*(.78+.22*cos(17.*trail-5.*artClock.x))+.86*splash)*artWake.w));
   }
 `
 
@@ -70,7 +76,8 @@ export const surfaceMotion = {
       if(artAnchor.w<0.) {
         float h=max(0.,artLocal.y-.13);
         float phase=artClock.x*1.75+artClock.y*.33+artClock.z*.21-.54*h;
-        float gust=.72*sin(phase)+.28*sin(phase*1.83+artLocal.z*1.8);
+        float twig=smoothstep(.45,1.8,h)*sin(phase*2.18+3.2*artLocal.z+artLocal.x*1.4);
+        float gust=.69*sin(phase)+.23*sin(phase*1.83+artLocal.z*1.8)+.16*twig;
         float flex=h*min(h,3.6)*.009;
         positionUpdated.xz+=vec2(gust,.36*cos(phase*.84))*flex*artClock.w;
       }

@@ -45,6 +45,8 @@ export function drawTile(
     g.fill()
   }
   if (p.prepared) {
+    g.fillStyle = '#654539'
+    for (let j = 0; j < 5; j++) g.fillRect(0.14, 0.211 + 0.14 * j, 0.72, 0.041)
     g.fillStyle = '#ffd789'
     for (let j = 0; j < 5; j++) g.fillRect(0.14, 0.16 + 0.14 * j, 0.72, 0.05)
   } else if (waterStyle) {
@@ -83,8 +85,23 @@ export function drawTile(
       triangle(x, z, 0.13, 0.32, low)
       triangle(x, z - 0.1, 0.105, 0.24, mid)
       triangle(x, z - 0.175, 0.073, 0.18, tip)
+      g.fillStyle = '#16334649'
+      g.beginPath()
+      g.moveTo(x, z - 0.355)
+      g.lineTo(x + 0.073, z - 0.175)
+      g.lineTo(x + 0.053, z - 0.175)
+      g.lineTo(x + 0.13, z)
+      g.lineTo(x + 0.015, z)
+      g.fill()
     }
     const rock = p.ore > 0 && rockAt(land, p)
+    if (p.ore > 0 && !rock) {
+      // Same silhouette and mineral colors as the built-in distant outcrop.
+      triangle(0.73, 0.853, 0.198, 0.166, '#42506a')
+      triangle(0.677, 0.827, 0.107, 0.132, '#98a4ad')
+      triangle(0.752, 0.78, 0.096, 0.294, '#26c4d4')
+      triangle(0.752, 0.615, 0.048, 0.129, '#bdffff')
+    }
     if (rock) {
       const w = (0.24 * rock.width) / 1000
       g.fillStyle = rock.colors[0]

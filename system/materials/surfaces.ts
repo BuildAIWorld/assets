@@ -13,6 +13,11 @@ export function surfaceColor(surface: string) {
   return color
 }
 
+// A small temperature shift leaves the authored palette dominant in unlit views.
+export function facet(color: string, exposure: number) {
+  return blend(color, exposure > 0 ? '#ffea9b' : '#273452', Math.abs(exposure) * 0.23)
+}
+
 export function blend(a: string, b: string, t: number) {
   if (t <= 0) return a
   if (t >= 1) return b

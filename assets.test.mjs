@@ -412,3 +412,145 @@ test('resident hair covers the temples and nape below every hat', async () => {
     }
   }
 })
+
+test('outer rings retain a subset of the same world-space ground details', async () => {
+  const { landscape } = await import('@myaiworld/assets/models.js')
+  function shapes(dx, dz, surface) {
+    const p = { x: 7, z: -3, dx, dz, elevation: 1, prepared: false, joined: false }
+    const land = { environment: new Map([['7,-3', { surface }]]) }
+    const neighbors = [
+      [16, 0],
+      [-16, 0],
+      [0, 16],
+      [0, -16],
+    ].map(([u, v]) => ({
+      ...p,
+      dx: dx + u,
+      dz: dz + v,
+    }))
+    const result = []
+    const point = ([x, y, z]) => [x - dx, y, z - dz].map((v) => v.toFixed(8))
+    const save = (x, y, z, ...rest) => result.push(JSON.stringify([point([x, y, z]), ...rest]))
+    landscape(
+      {
+        tier: save,
+        box: save,
+        face(points, ...rest) {
+          result.push(JSON.stringify([points.map(point), ...rest]))
+        },
+      },
+      p,
+      neighbors,
+      land,
+      false,
+    )
+    return result
+  }
+  for (const material of ['grass', 'sand']) {
+    const near = shapes(0, 0, material)
+    assert.deepEqual(shapes(16, -16, material), near)
+    const far = shapes(-32, 0, material)
+    assert.deepEqual(shapes(0, 32, material), far)
+    const all = new Set(near)
+    assert.ok(far.length < near.length && far.length > 100)
+    for (const mark of far) assert.ok(all.has(mark), mark)
+  }
+})
+
+test('built-in distant ore keeps its crystal and leaves the collection hull independent', async () => {
+  const { deposit } = await import('@myaiworld/assets/models.js')
+  const slot = { kind: 'ore', slot: 2, x: 1, z: -0.5 }
+  const p = { x: 0, z: 0, dx: 0, dz: 0, elevation: 1, prepared: false }
+  function render(detail, land) {
+    const tiers = []
+    let triangles = 0
+    deposit(
+      {
+        tier(...args) {
+          const [, , , , h, top, , n = 4] = args
+          tiers.push(args)
+          triangles += (top ? n - 2 : 0) + (h ? 2 * n : 0)
+        },
+        face(points) {
+          triangles += points.length - 2
+        },
+      },
+      slot,
+      p,
+      undefined,
+      land,
+      detail,
+    )
+    return { tiers, triangles }
+  }
+  const far = render('far')
+  assert.ok(far.triangles < render('near').triangles * 0.4)
+  assert.ok(far.tiers.some((row) => row[6] === '#26c4d4'))
+  const slate = JSON.parse(readFileSync('system/resources/slate.json', 'utf8'))
+  const land = { rocks: [{ id: 'slate', model: { ...slate, crystal: 0 } }] }
+  assert.deepEqual(render('hit', land), render('hit'))
+  assert.ok(!render('far', land).tiers.some((row) => row[6] === slate.colors[2]))
+})
+
+test('map mineral detail respects 17 px, exhausted stock, preparation and water', async () => {
+  const { drawTile } = await import('@myaiworld/assets/models.js')
+  const plot = { id: 12, x: 0, z: 0, elevation: 1, ore: 2, wood: 0, prepared: false }
+  function crystal(size, changes = {}) {
+    const colors = []
+    const canvas = new Proxy(
+      {},
+      {
+        get: () => () => {},
+        set(_, key, value) {
+          if (key === 'fillStyle') colors.push(value)
+          return true
+        },
+      },
+    )
+    drawTile(canvas, { ...plot, ...changes }, 0, 0, size, false)
+    return colors.includes('#26c4d4')
+  }
+  assert.equal(crystal(16.99), false)
+  assert.equal(crystal(17), true)
+  assert.equal(crystal(18), true)
+  for (const change of [{ ore: 0 }, { prepared: true }, { elevation: -1 }])
+    assert.equal(crystal(18, change), false)
+})
+
+test('ice borders grow continuously and snow starts only at the public threshold', async () => {
+  const { waterPaint } = await import('@myaiworld/assets/models.js')
+  const { drawWater } = await import('./dist/system/terrain/water.js')
+  const p = { x: 1, z: 0, elevation: -2 }
+  for (const waterStyle of ['river', 'lake', 'sea', 'ocean']) {
+    const states = []
+    for (const waterIce of [0, 999, 1000, 5000, 10000, 0]) {
+      const environment = new Map([['1,0', { waterStyle, waterIce, iceSnow: 7100 }]])
+      const style = waterPaint({ environment }, p)
+      assert.equal(style.snow, waterIce < 1000 ? 0 : 0.71)
+      const faces = []
+      drawWater(
+        {
+          face(points, color) {
+            assert.ok(
+              points.every(
+                ([x, y, z]) => Number.isFinite(y) && Math.abs(x) <= 8 && Math.abs(z) <= 8,
+              ),
+            )
+            faces.push([points, color])
+          },
+        },
+        style,
+        0,
+        0,
+        0,
+        true,
+      )
+      assert.equal(
+        faces.some(([points]) => points[0][1] < 0.0025),
+        waterIce < 10000,
+      )
+      states.push(faces)
+    }
+    assert.deepEqual(states.at(-1), states[0])
+  }
+})

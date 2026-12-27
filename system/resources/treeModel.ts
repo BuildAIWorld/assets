@@ -1,4 +1,4 @@
-import { blend } from '../materials/surfaces.js'
+import { blend, facet } from '../materials/surfaces.js'
 import { varietyAt } from './variety.js'
 import type { TreeAppearance, TreeModel, SeasonalTree } from '@myaiworld/assets/schemas/trees.mjs'
 import type { Geometry } from '../geometry.js'
@@ -148,8 +148,8 @@ export function drawTreeModel(
     const count = detail === 'near' ? 8 : detail === 'base' ? 6 : 4
     for (let i = 0; i < count; i++) {
       const t = i / count
-      const angle = i * 2.4 + 0.32
-      const length = spread * (0.46 - 0.24 * t)
+      const angle = i * 2.4 + 0.32 + seed
+      const length = spread * (0.49 - 0.23 * t + 0.042 * Math.sin(angle * 3))
       const start: Point = [x, y + h * (340 + 410 * t), z]
       const tip: Point = [
         x + Math.cos(angle) * length,
@@ -202,10 +202,11 @@ export function drawTreeModel(
       high = ring(bottom + rise, upper)
     for (let i = 0; i < sides; i++) {
       const j = (i + 1) % sides
-      const light = 0.82 + 0.14 * Math.cos(i * 0.71 - 1.4) + 0.053 * Math.sin(i * 7 + bottom)
+      const facing = Math.sin(seed + ((i + 0.5) * Math.PI * 2) / sides - 1.1)
+      const light = 0.86 + 0.097 * facing + 0.045 * Math.sin(i * 7 + bottom)
       g.face(
         upper ? [low[i]!, low[j]!, high[j]!, high[i]!] : [low[i]!, low[j]!, high[i]!],
-        color,
+        i === 0 ? color : facet(color, facing),
         light,
       )
     }
@@ -215,15 +216,15 @@ export function drawTreeModel(
   for (let i = 0; i < layers.length; i++) {
     const [bottom, rise, lower, upper, slot] = layers[i]!
     const ink = model.colors[2 + slot]!
-    for (let j = 0; j < 3; j++) {
-      const a = seed + i * 2.4 + j * 2.094
+    const count = conifer ? 6 : 4
+    for (let j = 0; j < count; j++) {
+      const a = seed + i * 2.4 + (j * Math.PI * 2) / count
       const r = w * Math.max(lower, upper)
       const offset = r * (0.396 + 0.047 * Math.sin(a * 4.3))
       const u = x + offset * Math.cos(a),
         v = z + offset * Math.sin(a)
       const base = y + h * (bottom + rise * (conifer ? -0.054 : 0.15) + 22 * Math.sin(a * 2))
-      const size = r * (conifer ? 0.39 : 0.53)
-      const high = conifer ? 0 : size * 0.65
+      const size = r * (0.39 + 0.19 * Math.cos(a * 3.36 + i) ** 2)
       const sun = model.colors[Math.min(5, 3 + slot)]!
       const leaf = blend(ink, sun, 0.16 + 0.13 * (j % 3))
       if (conifer) {
@@ -233,29 +234,46 @@ export function drawTreeModel(
           base + h * rise * lift,
           z + r * (length * Math.sin(a) + side * Math.cos(a)),
         ]
-        const tip = fan(0.633, 0, -0.04),
+        const tip = fan(0.56 + 0.079 * Math.sin(2 * a), 0, -0.048),
           shoulder = fan(0.26, 0, 0.51)
         const left = fan(0.38, -0.18, 0.032),
           right = fan(0.38, 0.18, 0.032)
         g.face([left, tip, shoulder], model.cover ?? leaf, 0.84)
         g.face([tip, right, shoulder], model.cover ?? leaf)
-        g.face([left, right, tip], ink, 0.63)
+        const collar = fan(0.21, 0, 0.12)
+        g.face([left, collar, tip], ink, 0.58)
+        g.face([collar, right, tip], ink, 0.72)
+        g.face([left, fan(0.53, -0.13, -0.069), shoulder], leaf, 0.72)
+        g.face([right, shoulder, fan(0.51, 0.14, -0.047)], leaf, 0.89)
       } else {
-        g.tier(u, base - 0.19 * h * rise, v, size * 0.59, h * rise * 0.19, size, ink, 5, 0.91)
-        g.tier(u, base, v, size, rise * h * 0.54, high, leaf, 5, 0.91)
+        // One offset bud per branch, with a dark underside and a broken lit rim.
+        const riseY = h * rise * (0.72 + 0.14 * Math.sin(a * 2.1))
+        const bottomTip: Point = [u, base - riseY * 0.29, v]
+        const top: Point = [
+          u - size * 0.15 * Math.cos(a),
+          base + riseY,
+          v - size * 0.15 * Math.sin(a),
+        ]
+        const bud = (j: number, high: boolean): Point => {
+          const angle = a + (j * Math.PI) / 3
+          const radius = size * (high ? 0.31 : 0.51) * (1 + 0.12 * Math.cos(3 * angle))
+          return [
+            u + radius * Math.cos(angle),
+            base + riseY * ((high ? 0.72 : 0.13) + 0.13 * Math.cos(2 * angle)),
+            v + radius * Math.sin(angle),
+          ]
+        }
+        for (let k = 0; k < 6; k++) {
+          const l = bud(k, false),
+            r = bud(k + 1, false),
+            a1 = bud(k, true),
+            b1 = bud(k + 1, true)
+          const facing = Math.sin(a + (k * Math.PI) / 3 - 0.58)
+          g.face([l, r, bottomTip], ink, 0.63 + 0.1 * facing)
+          g.face([l, r, b1, a1], facet(leaf, facing), 0.86 + 0.12 * facing)
+          g.face([a1, b1, top], model.cover ?? sun, 0.91 + 0.09 * facing)
+        }
       }
-      if (!conifer)
-        g.tier(
-          u,
-          base + h * rise * 0.54,
-          v,
-          high,
-          h * rise * 0.28,
-          size * 0.29,
-          model.cover ?? sun,
-          5,
-          0.91,
-        )
     }
   }
 }
@@ -302,6 +320,13 @@ export function drawTreeSymbol(
     g.lineTo(x - (upper * w) / 2, y - h * rise)
     g.lineTo(x + (upper * w) / 2, y - h * rise)
     g.lineTo(x + (lower * w) / 2, y)
+    g.fill()
+    g.fillStyle = '#1832513b'
+    g.beginPath()
+    g.moveTo(x, y - h * rise)
+    g.lineTo(x + (upper * w) / 2, y - h * rise)
+    g.lineTo(x + (lower * w) / 2, y)
+    g.lineTo(x + lower * w * 0.096, y)
     g.fill()
   })
 }

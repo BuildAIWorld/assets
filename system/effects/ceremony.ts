@@ -22,12 +22,12 @@ export function plinth<G extends Geometry>(stand: G) {
 export function stardust<G extends Geometry>(sparks: G) {
   for (let i = 0; i < 90; i++) {
     const a = i * 2.39996,
-      r = 0.62 + (i % 9) * 0.037
+      r = 0.66 + (i % 9) * 0.038
     sparks.tier(
       Math.cos(a) * r,
       ((i * 37) % 91) / 43,
       Math.sin(a) * r,
-      0.025 + (i % 4) * 0.006,
+      0.018 + (i % 4) * 0.007,
       0.041,
       0,
       i % 4 ? '#83fff1' : '#ffe8a6',
@@ -39,7 +39,8 @@ export function stardust<G extends Geometry>(sparks: G) {
 export function formation<G extends Geometry>(ring: G) {
   for (let i = 0; i < 64; i++) {
     const a = (i * Math.PI) / 32
-    ring.box(Math.sin(a) * 0.72, 0, Math.cos(a) * 0.72, 0.044, 0.017, 0.044, '#acfff3')
+    const w = i % 8 ? 0.034 : 0.063
+    ring.box(Math.sin(a) * 0.72, 0, Math.cos(a) * 0.72, w, 0.017, w, i % 8 ? '#91e6df' : '#ffea9f')
   }
   return ring
 }
@@ -54,15 +55,15 @@ export function arrivalLight<G extends Geometry>(motes: G) {
   }
   for (let i = 0; i < 96; i++) {
     const a = i * 2.4,
-      r = 0.42 + (i % 17) / 16
+      r = 0.56 + (i % 17) / 17
     motes.tier(
       Math.cos(a) * r,
       (i % 23) * 0.12,
       Math.sin(a) * r,
-      0.049,
-      0.101,
+      i % 6 ? 0.032 : 0.052,
+      0.046 + 0.018 * (i % 4),
       0,
-      i % 3 ? '#fff0a4' : '#afffff',
+      i % 3 ? '#ffdf94' : '#95efeb',
       5,
     )
   }
@@ -77,7 +78,16 @@ export function contactShadow<G extends Geometry>(shadow: G) {
 export function selectedDeposit<G extends Geometry>(halo: G) {
   for (let i = 0; i < 40; i++) {
     const a = (i * Math.PI) / 20
-    halo.box(Math.cos(a) * 0.88, 0.08, Math.sin(a) * 0.88, 0.1, 0.04, 0.1, '#fff69d')
+    const d = i % 5 ? 0.074 : 0.12
+    halo.box(
+      Math.cos(a) * 0.88,
+      0.08,
+      Math.sin(a) * 0.88,
+      d,
+      0.04,
+      d,
+      i % 5 ? '#ffe985' : '#fffccf',
+    )
   }
   return halo
 }

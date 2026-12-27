@@ -19,3 +19,5 @@
 The atlasSymbols export in models.js provides 32-unit paths, fills and strokes for the map legend. The canvas badge uses the same mine and owned shapes. Public and listed are explanatory icons only. Never use a primary sale to infer an owner listing. Run npm run check from the assets root.
 
 The tile renderer uses the same validated built-in mountain, ground and water defaults as local previews when no catalog is supplied. The detail threshold and ownership order are unchanged.
+
+At 17 pixels and above the built-in ore icon uses the same cyan tip as distant outcrops. Catalog rocks retain their palette and crystal setting. Draw the shaded side of the crown before the ownership overlay. Run the threshold, depletion and prepared-soil checks in [the asset tests](../../assets.test.mjs).

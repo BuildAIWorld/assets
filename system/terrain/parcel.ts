@@ -53,9 +53,14 @@ export function landscape(
       const turf = ground?.colors ?? (p.prepared ? ['#c89c63', '#b48553', '#d8b27a'] : green)
       const grassy = !p.prepared && (!ground || (ground.surface === 'grass' && !ground.snow))
       if (ground?.surface === 'sand' && !ground.snow) dunes(g, p, turf, rand)
-      else meadow(g, x, y, z, turf, grassy, ground?.height ?? 1, rand)
+      else meadow(g, p, y, turf, grassy, ground?.height ?? 1, rand)
       if (p.prepared) {
-        for (let i = -2; i <= 2; i++) g.box(x + i * 0.62, 0.01, z, 0.52, 0.07, 3.1, '#936446')
+        for (let i = -2; i <= 2; i++) {
+          const row = x + i * 0.62
+          g.box(row, 0.01, z, 0.52, 0.07, 3.1, '#936446')
+          g.box(row - 0.18, 0.08, z, 0.095, 0.033, 3.06, '#c68e55')
+          g.box(row + 0.16, 0.08, z, 0.105, 0.012, 3.06, '#654539')
+        }
         for (const a of [-1.7, 1.7])
           for (const b of [-1.7, 1.7]) g.box(x + a, 0, z + b, 0.14, 0.6, 0.14, '#815032')
       }
@@ -117,20 +122,51 @@ export function landscape(
 
 function meadow(
   g: Geometry,
-  x: number,
+  p: Parcel,
   y: number,
-  z: number,
   turf: readonly string[],
   grassy: boolean,
   height: number,
   rand: () => number,
 ) {
+  const { dx: x, dz: z } = p
+  const outer = Math.max(Math.abs(x), Math.abs(z)) > 16
   for (let i = 0; i < 125; i++) {
-    const a = x + rand() * 14 - 7,
-      b = z + rand() * 14 - 7
+    const dx = rand() * 14 - 7,
+      dz = rand() * 14 - 7
+    const a = x + dx,
+      b = z + dz,
+      u = p.x * 16 + dx,
+      v = p.z * 16 + dz
+    const meadow = Math.cos(u * 1.26 + v * 0.35) + Math.sin(v * 1.7 - u * 0.59)
     const w = 0.25 + rand() * 1.59
-    g.tier(a, y + 0.001 + i * 0.00004, b, w, 0, w, turf[i % 3]!, 6, 0.48 + rand() * 0.31)
+    const depth = w * (0.48 + rand() * 0.31)
+    const ground = y + 0.001 + i * 0.00004
+    const patch = grassy ? turf[meadow < -0.93 ? 2 : meadow > 0.38 ? 1 : i % 3]! : turf[i % 3]!
+    // Keep the entire footprint at both distances. Shear the patches into drifts.
+    const point = (l: number, k: number): [number, number, number] => [
+      a + w * l,
+      ground,
+      b + depth * (k + 0.32 * l),
+    ]
+    g.face(
+      [
+        point(-0.54, 0),
+        point(-0.14, -0.44),
+        point(0.41, -0.32),
+        point(0.52, 0.04),
+        point(0.23, 0.48),
+        point(-0.37, 0.29),
+      ],
+      patch,
+    )
+    if (grassy && meadow < -0.93)
+      g.face(
+        [point(-0.43, 0.15), point(0.07, 0.4), point(-0.11, 0.63)],
+        blend(patch, '#edb577', 0.4),
+      )
     if (!grassy) {
+      if (outer && i % 3) continue
       for (let j = 1; j <= 2; j++)
         g.tier(
           a + 0.13 * j,
@@ -146,16 +182,18 @@ function meadow(
       continue
     }
     const spread = 0.14 + rand() * 0.36
-    const meadow = Math.cos(a * 1.26 + b * 0.35) + Math.sin(b * 1.7 - a * 0.59)
+
     const count = meadow < -0.93 ? 1 : meadow > 0.95 ? 7 : 5
     for (let j = 0; j < count; j++) {
       const u = a + (rand() - 0.5) * spread,
         v = b + (rand() - 0.5) * spread
       const h = (0.067 + rand() * 0.19) * height
+      // Draw from exactly the same random stream on both sides of the LOD boundary.
+      if (outer && j !== 0 && !(j === 1 && i % 6 === 1)) continue
       const ink = turf[3 + (j % 2)] ?? (j % 2 ? '#c8e77d' : '#609746')
-      const tip: [number, number, number] = [u + (j - 1) * h * 0.23, y + h, v + 0.04]
+      const tip: [number, number, number] = [u + (j - 1) * h * 0.31, y + h, v + h * 0.46]
       if (count === 7 && j === 5) {
-        g.tier(tip[0], tip[1] - 0.017, tip[2], 0.041, 0.103, 0.012, turf[4]!, 5)
+        g.tier(tip[0], tip[1] - 0.017, tip[2], 0.041, 0.103, 0.012, turf[4] ?? '#c8e77d', 5)
       }
       const fold: [number, number, number] = [u + 0.013, y, v - 0.038]
       g.face([[u - 0.053, y, v], fold, tip], ink, 0.82)
@@ -163,8 +201,22 @@ function meadow(
       if (i % 6 === 1 && j === 1) {
         const [tx, ty, tz] = tip
         const petal = turf[i % 4 === 1 ? 5 : 6] ?? (i % 4 === 1 ? '#fffadc' : '#ffba49')
-        g.tier(tx, ty - 0.021, tz, 0.055, 0.059, 0.155, petal, 5)
-        g.tier(tx, ty + 0.04, tz, 0.064, 0.024, 0.047, '#ffc955', 5)
+        for (let k = 0; k < 5; k++) {
+          const angle = k * 1.257 + i,
+            dx = Math.cos(angle) * 0.096,
+            dz = Math.sin(angle) * 0.096
+          g.face(
+            [
+              [tx, ty, tz],
+              [tx + dx * 0.66 - dz * 0.45, ty + 0.034, tz + dz * 0.66 + dx * 0.45],
+              [tx + dx, ty + 0.039 + dz * 0.15, tz + dz],
+              [tx + dx * 0.66 + dz * 0.45, ty + 0.034, tz + dz * 0.66 - dx * 0.45],
+            ],
+            petal,
+            0.92 + dx,
+          )
+        }
+        g.tier(tx, ty, tz, 0.066, 0.036, 0.047, '#ffab35', 5)
       }
     }
   }
@@ -173,6 +225,8 @@ function meadow(
     for (let i = 0; i < 54; i++) {
       const a = x + rand() * 15 - 7.5,
         b = z + rand() * 15 - 7.5
+      const size = 0.04 + rand() * 0.12
+      if (outer && i % 4) continue
       g.face(
         [
           [a - 0.19, y + 0.012, b],
@@ -181,7 +235,7 @@ function meadow(
         ],
         turf[1]!,
       )
-      g.tier(a - 0.1, y + 0.006, b + 0.09, 0.04 + rand() * 0.12, 0.026, 0.055, turf[2]!, 5)
+      g.tier(a - 0.1, y + 0.006, b + 0.09, size, 0.026, 0.055, turf[2]!, 5)
     }
   }
 }
@@ -190,8 +244,8 @@ function meadow(
 // shared edges use identical world coordinates. Furrows stay decorative.
 function dunes(g: Geometry, p: Parcel, turf: readonly string[], rand: () => number) {
   const [base, shade, light] = turf
-  const lee = blend(base!, shade!, 0.63),
-    sun = blend(base!, light!, 0.7)
+  const lee = blend(base!, shade!, 0.91),
+    sun = blend(base!, light!, 0.94)
   const point = (x: number, z: number): [number, number, number] => {
     const u = x + p.x * 16,
       v = z + p.z * 16
@@ -217,7 +271,8 @@ function dunes(g: Geometry, p: Parcel, turf: readonly string[], rand: () => numb
           0.26 * Math.sin(u * 0.51 - v * 0.45) +
           0.12 * Math.cos(3.13 * v),
       )
-      g.face([a, b, e, d], blend(base!, sun, l))
+      const crest = 0.84 + 0.16 * Math.sin(u * 0.76 + v * 0.48)
+      g.face([a, b, e, d], blend(base!, sun, l * crest))
       g.face([b, c, f, e], blend(base!, lee, l))
       a = d
       b = e
@@ -228,6 +283,7 @@ function dunes(g: Geometry, p: Parcel, turf: readonly string[], rand: () => numb
     const x = p.dx + rand() * 15 - 7.5,
       z = p.dz + rand() * 15 - 7.5,
       w = 0.06 + rand() ** 3 * 0.42
+    if (Math.max(Math.abs(p.dx), Math.abs(p.dz)) > 16 && i % 5) continue
     g.tier(x, 0.013, z, w, 0.014, w * 0.76, shade!, 5, 0.47)
     g.tier(x - w * 0.12, 0.025, z, w * 0.53, 0.048, w * 0.31, i % 3 ? lee : light!, 5, 0.77)
   }

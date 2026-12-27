@@ -21,3 +21,5 @@ After `treeAt` selects a species, [seasonal models](../../schemas/README.md#seas
 [Parent guide](../README.md) · [Contributor instructions](../../AGENTS.md)
 
 deposit accepts a final detail of near (default), far or hit. The hit mesh retains the original silhouette at the sampled height. Keep it separate from the visible bark, roots, crowns, exposed rock and crystal faces. On sloping ground each near root end and satellite rock samples its own footprint. Use the far option outside the immediate walking neighborhood.
+
+Near trees use offset buds or folded sprays, with cut branches on leafless variants. [Ore](ore.ts) separates the built-in far model from the full picking shell. The distant form retains the core and two crystals. Catalog rocks use their own facet count and optional crystal. Contact shading is confined to the visible model. The map uses the seasonal crown split and a shaded face.

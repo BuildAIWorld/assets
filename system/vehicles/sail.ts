@@ -2,6 +2,8 @@ import type { Geometry, Transform } from '../geometry.js'
 export function sail<G extends Geometry>(g: G) {
   g.tier(0, 0.02, 0, 1.1, 0, 1.1, '#d6f8ef', 10, 0.42)
   g.tier(0, 0.03, 0, 0.58, 0.19, 0.96, '#9a4f2b', 6, 0.43)
+  g.tier(0, 0.062, 0, 0.658, 0.035, 0.729, '#563634', 6, 0.435)
+  g.tier(0, 0.17, 0, 0.879, 0.02, 0.916, '#f9bd69', 6, 0.438)
   g.box(0, 0.21, 0, 0.04, 0.97, 0.04, '#935437')
   g.tier(0, 0.205, 0, 0.975, 0.048, 0.986, '#703e31', 6, 0.44)
   g.tier(0, 0.253, 0, 0.83, 0.009, 0.82, '#eaba6b', 6, 0.43)
@@ -15,7 +17,25 @@ export function sail<G extends Geometry>(g: G) {
       0.118 * Math.sin((i * Math.PI) / 4),
     ]
     const head: [number, number, number] = [side * 0.04, side < 0 ? 1.12 : 0.94, 0]
-    for (let i = 0; i < 4; i++) g.face([corner(i), corner(i + 1), head], color, 0.76 + 0.078 * i)
+    const cloth = (i: number, t: number): [number, number, number] => {
+      const [x, y, z] = corner(i)
+      return [
+        x + (head[0] - x) * t,
+        y + (head[1] - y) * t,
+        z * (1 - t) + Math.sin(t * Math.PI) * i * 0.014,
+      ]
+    }
+    for (let i = 0; i < 4; i++) {
+      for (const t of [0, 0.32]) {
+        const high = t + 0.32
+        g.face(
+          [cloth(i, t), cloth(i + 1, t), cloth(i + 1, high), cloth(i, high)],
+          color,
+          0.78 + 0.066 * i + 0.09 * t,
+        )
+      }
+      g.face([cloth(i, 0.64), cloth(i + 1, 0.64), head], color, 0.86 + 0.039 * i)
+    }
   }
   g.face(
     [

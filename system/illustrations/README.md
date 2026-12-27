@@ -6,4 +6,4 @@
 
 [Parent guide](../README.md) · [Contributor instructions](../../AGENTS.md)
 
-Panorama uses overlapping rock facets. BirthplaceThumbnail keeps extra crown and rock facets within the projected stock icons.
+[Contours](Contours.tsx) separates index lines from secondary contours around the resident card. [BirthplaceThumbnail](BirthplaceThumbnail.tsx) derives its crystal and tree counts from plainDetails, hiding them on prepared ground. [Panorama](Panorama.tsx) uses a split snow cap and layered pines within the existing account view box.

@@ -19,7 +19,8 @@ function cloth(g: Geometry, color: string, sections: Section[], open?: 'top' | '
       for (let i = 0; i < n; i++) {
         const k = (i + 1) % n
         const light = 0.895 + 0.116 * Math.cos((2 * Math.PI * k) / n + 0.51)
-        g.face([last[i]!, ring[i]!, ring[k]!, last[k]!], color, light)
+        const shade = j === 1 && !open ? 0.94 : 1
+        g.face([last[i]!, ring[i]!, ring[k]!, last[k]!], color, light * shade)
       }
     }
     last = ring
@@ -52,6 +53,24 @@ export function jacket(
   // Long side panels, a soft lapel and shoulder straps framing a neckerchief.
   for (const s of [-1, 1]) {
     const x = s * w
+    // Split piping at the two front folds. Keep the hem above the thigh seam.
+    g.face(
+      [
+        [s * 0.012, hem + 0.018, 0.212],
+        [s * width * 0.32, hem + 0.018, 0.212],
+        [s * width * 0.64, hem + 0.036, 0.181],
+        [s * 0.014, hem + 0.041, 0.217],
+      ],
+      blend(coat, trim, 0.57),
+    )
+    g.face(
+      [
+        [x * 0.24, 0.722, 0.202],
+        [x * 0.41, 0.799, 0.151],
+        [x * 0.37, 0.743, 0.165],
+      ],
+      edge,
+    )
     g.face(
       [
         [s * 0.089, hem + 0.016, 0.208],
@@ -209,6 +228,15 @@ export function glove(g: Geometry, s: number, leather: string, skin: string) {
     [-0.111, 0.063, 0.068, 0.02],
     [-0.076, 0.066, 0.073, 0.014],
   ])
+  g.face(
+    [
+      [s * 0.06, -0.053, 0.07],
+      [s * 0.071, -0.046, 0.026],
+      [s * 0.065, -0.018, 0.011],
+      [s * 0.047, -0.027, 0.069],
+    ],
+    blend(leather, '#e0a363', 0.41),
+  )
   g.tier(-s * 0.042, -0.087, 0.072, 0.049, 0.064, 0.071, skin, 7)
 }
 const denim = '#344965'
@@ -249,6 +277,26 @@ export function shin(g: Geometry, leather: string, flex: boolean) {
   ])
 }
 export function shoe(g: Geometry, ankle: number, leather: string, ink: string) {
+  for (const s of [-1, 1]) {
+    g.face(
+      [
+        [s * 0.082, -0.037, 0.154],
+        [s * 0.031, -0.037, 0.212],
+        [s * 0.031, -0.025, 0.212],
+        [s * 0.082, -0.025, 0.154],
+      ],
+      blend(leather, '#efa767', 0.36),
+    )
+    g.face(
+      [
+        [s * 0.054, 0.046, 0.139],
+        [-s * 0.038, 0.066, 0.114],
+        [-s * 0.038, 0.074, 0.106],
+        [s * 0.054, 0.053, 0.13],
+      ],
+      blend(leather, '#ffd89a', 0.68),
+    )
+  }
   cloth(g, ink, [
     [-ankle, 0.102, 0.1575 / Math.cos(Math.PI / 10), 0.0525],
     [-0.045, 0.11, 0.167, 0.053],
@@ -296,6 +344,16 @@ export function backpack(g: Geometry, leather: string, trim: string, coat: strin
   g.box(0, 0.65, -0.401, 0.242, 0.111, 0.052, blend(coat, leather, 0.28))
   g.box(0, 0.741, -0.433, 0.222, 0.018, 0.013, edge)
   for (const s of [-1, 1]) {
+    g.box(s * 0.172, 0.68, -0.361, 0.083, 0.128, 0.067, leather)
+    g.box(s * 0.172, 0.775, -0.375, 0.087, 0.024, 0.058, blend(leather, gold, 0.52))
+    g.face(
+      [
+        [s * 0.019, 0.785, -0.44],
+        [s * 0.169, 0.858, -0.412],
+        [s * 0.13, 0.831, -0.424],
+      ],
+      edge,
+    )
     g.box(s * 0.104, 0.722, -0.409, 0.042, 0.238, 0.026, edge)
     g.box(s * 0.104, 0.795, -0.431, 0.056, 0.049, 0.02, gold)
     g.box(s * 0.104, 0.808, -0.443, 0.03, 0.022, 0.009, leather)

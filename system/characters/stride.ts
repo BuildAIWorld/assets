@@ -91,7 +91,10 @@ export function residentRig(w: number, cloth: Cloth) {
       const pace = moving * (1 - tuck) * (1 - swim)
       const work = gesture === 'wood' || gesture === 'ore' || gesture === 'prepare'
       const action = weight * (1 - swim) * (1 - tuck)
-      const hit = work ? ((1 + Math.sin(time * 7.85)) * 0.5) ** 1.94 * action : 0
+      // Keep the original cadence. A short strike and a softer recovery let
+      // the hands finish the arc without holding the forward lean.
+      const beat = time * 7.85
+      const hit = work ? ((1 + Math.sin(beat - 0.14 * Math.cos(beat))) * 0.5) ** 2.22 * action : 0
       const stroke = phase * 0.5
       const crawl = moving * swim
       const turn = Math.sin(phase) * pace

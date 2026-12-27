@@ -5,10 +5,10 @@ function contours(count: number, aspect: number) {
     const points = Array.from({ length: 112 }, (_, j) => {
       const t = (2 * Math.PI * j) / 112
       const ripple =
-        9 * Math.sin(2 * t + 0.6 + i * 0.12) +
+        8 * Math.sin(2 * t + 0.6 + i * 0.12) +
         7 * Math.sin(t * 3 - 0.3 + i * 0.06) +
         4 * Math.cos(5 * t + i * 0.29) +
-        3.6 * Math.sin(7 * t - i * 0.1) +
+        2.6 * Math.sin(7 * t - i * 0.1) +
         2 * Math.sin(11 * t + 0.07 * i)
       const r = 11 + i * 5.4 + amplitude * ripple
       return (r * aspect * Math.cos(t)).toFixed(1) + ',' + (r * 0.84 * Math.sin(t)).toFixed(1)
@@ -18,8 +18,8 @@ function contours(count: number, aspect: number) {
       <polygon
         key={i}
         points={points.join(' ')}
-        strokeWidth={major ? 1 : 0.6}
-        opacity={major ? 0.93 : 0.74}
+        strokeWidth={major ? 1.26 : 0.55}
+        opacity={major ? 0.94 : 0.58}
       />
     )
   })

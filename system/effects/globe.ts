@@ -52,13 +52,22 @@ export const globeShader = {
         vec3 soil=mix(vec3(.09,.42,.31),vec3(.67,.82,.35),smoothstep(.2,.7,relief));
         soil=mix(soil,vec3(.88,.74,.44),smoothstep(.6,.77,relief));
         soil=mix(soil,vec3(.86,.96,.98),smoothstep(1.07,1.42,abs(lat)+relief*.25));
+        // Sample only the illustrated open silhouette. Light one coast and
+        // leave the two closed regions under their original green mask.
+        float shore=texture2D(atlas,uv+vec2(.0022,-.0036)).r;
+        float shelf=max(0.,shore-land.r);
+        float cliff=max(0.,land.r-shore);
+        water=mix(water,vec3(.41,.89,.83),.67*shelf);
+        soil=mix(soil,vec3(.96,.83,.54),.68*cliff);
         color=mix(water,soil,land.r);
         color=mix(color,vec3(.29,.36,.43)+.23*relief,land.g);
         float daylight=dot(normal,sun.xyz);
         float cloud=mix(mix(clouds.x,clouds.y,uv.x),mix(clouds.z,clouds.w,uv.x),uv.y);
         vec3 air=map*vec3(.7,1.45,.83)+vec3(orbit.z*.055,0.,0.);
         float vapor=.63*field(air)+.24*field(air*3.)+.13*field(air*7.);
-        color=mix(color,vec3(.95,.98,1.),smoothstep(.69-.28*cloud,.82-.16*cloud,vapor)*.81);
+        float cover=smoothstep(.69-.28*cloud,.82-.16*cloud,vapor);
+        color*=1.-.16*smoothstep(.49,.67,vapor)*(1.-cover);
+        color=mix(color,vec3(.95,.98,1.),cover*.81);
         color*=mix(vec3(.24,.35,.55),vec3(1.),smoothstep(-.12,.14,daylight));
         color+=vec3(.45,.23,.06)*exp(-abs(daylight)*14.);
         color+=vec3(.22,.63,.74)*pow(1.-z,3.);

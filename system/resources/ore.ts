@@ -1,4 +1,4 @@
-import { blend } from '../materials/surfaces.js'
+import { blend, facet } from '../materials/surfaces.js'
 import type { Rock } from '@myaiworld/assets/schemas/landscape.mjs'
 import type { Geometry } from '../geometry.js'
 export function drawOre(
@@ -13,7 +13,18 @@ export function drawOre(
   floor?: (x: number, z: number) => number,
 ) {
   if (detail === 'near') return outcrop(g, x, y, z, size, r, rock, floor)
-  if (detail === 'far' && rock) return smallRock(g, rock, x, y, z, size)
+  if (detail === 'far') {
+    if (rock) return smallRock(g, rock, x, y, z, size)
+    g.tier(x, y, z, size * 1.15, size * 0.31, size * 0.88, '#42506a', 6, 0.89)
+    g.tier(x, y + size * 0.31, z, size * 0.88, size * 0.23, size * 0.47, '#8795a6', 6, 0.89)
+    for (const side of [0, 1]) {
+      const u = x + side * size * 0.24,
+        rise = side ? 0.71 : 0.99
+      g.tier(u, y + size * 0.35, z, 0.16, rise - size * 0.35, 0.23, '#26c4d4', 5)
+      g.tier(u, y + rise, z, 0.23, 0.18, 0, '#bdffff', 5)
+    }
+    return
+  }
   for (let i = 0; i < 5; i++) {
     const a = x + (r() - 0.5) * 0.85,
       b = z + (r() - 0.5) * 0.85,
@@ -113,15 +124,20 @@ function outcrop(
       cap = ring(0.54, 1.58)
     for (let j = 0; j < facets; j++) {
       const k = (j + 1) % facets
-      const shade = 0.81 + random() * 0.27
+      const exposure = Math.sin(angle + ((j + 0.5) * Math.PI * 2) / facets - 1.1)
+      const shade = 0.87 + random() * 0.14 + exposure * 0.1
       if (i === 0 || i === 3) {
         g.face([base[j]!, base[k]!, vein[k]!, vein[j]!], dark, shade * 0.87)
-        g.face([vein[j]!, vein[k]!, lip[k]!, lip[j]!], j % 4 ? mid : dark, shade)
+        g.face(
+          [vein[j]!, vein[k]!, lip[k]!, lip[j]!],
+          j % 4 === 0 ? dark : rock?.crystal === 0 ? light : blend(mid, crystal, 0.66),
+          shade,
+        )
         g.face([lip[j]!, lip[k]!, shoulder[k]!, shoulder[j]!], dark, shade)
       } else g.face([base[j]!, base[k]!, shoulder[k]!, shoulder[j]!], dark, shade)
       g.face(
         [shoulder[j]!, shoulder[k]!, cap[k]!, cap[j]!],
-        j % 3 ? mid : light,
+        facet(j % 3 ? mid : light, exposure),
         0.73 + random() * 0.25,
       )
     }
@@ -157,7 +173,10 @@ function outcrop(
         j === 1 ? tip : crystal,
         0.69 + 0.29 * Math.sin(j * 0.8),
       )
-      g.face([a, b, point(0, 1.04, 0)], tip, 0.76 + 0.06 * j)
+      const apex = point(0, 1.04, 0)
+      g.face([a, b, apex], j === 1 ? '#fffee5' : tip, 0.76 + 0.06 * j)
+      if (j % 2 === 0)
+        g.face([point(j, 0.44, 0.876), point(j, 0.82, 1.012), point(j + 0.09, 0.82, 1.06)], tip)
     }
   }
 }

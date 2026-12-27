@@ -37,7 +37,7 @@ export function drawHead(
     style,
   )
   const blush = blend(skin, '#ff7267', 0.49)
-  const shine = blend(hair, cream, 0.115)
+  const shine = blend(hair, cream, 0.18)
   const shade = blend(hair, ink, 0.29)
   // Join closed rings. The broad middle of the face stays flat behind both eyes.
   function loft(rings: Point[][], color: string, contrast = 0.11, streaks?: string[]) {
@@ -51,7 +51,14 @@ export function drawHead(
           0.99 +
           contrast *
             (Math.cos((tau * (i + 0.5)) / lo.length + 0.55) - 1 + (0.92 * j) / (rings.length - 1))
-        g.face([lo[i]!, hi[i]!, hi[next]!, lo[next]!], streaks?.[i] ?? color, light)
+        // Break the sheen into locks. Shade the brow under a brim without
+        // changing the flat cheek plane used by glasses or facial marks.
+        let tone = streaks?.[i] ?? color
+        if (streaks && j === 3 && i % 4 !== 0)
+          tone = blend(tone, cream, i % 4 === 1 ? 0.092 : 0.045)
+        if (color === skin && j === 5 && !bare) tone = blend(color, shade, 0.16)
+        if (color === skin && j === 1) tone = blend(color, blush, 0.24)
+        g.face([lo[i]!, hi[i]!, hi[next]!, lo[next]!], tone, light)
       }
     }
     g.face(rings[rings.length - 1]!, color, 1.04)
@@ -120,12 +127,12 @@ export function drawHead(
     }
     row(0, lip + 0.021, edge - 0.087)
     row(1, lip, edge)
-    row(2, lip + (0.384 - lip) * 0.34, 0.356 + rear * (0.013 - 0.014 * lobe), 0.053)
+    row(2, lip + (0.384 - lip) * 0.34, 0.356 + rear * (0.015 - 0.019 * lobe), 0.068)
     row(3, 0.384, (hood ? 0.354 : 0.37) - rear * 0.006 * lobe, 0.107)
     row(4, bare ? 0.512 : 0.453, bare ? 0.353 : 0.303, 0.127)
     row(5, bare ? 0.592 : 0.49, bare ? 0.275 : 0.22, 0.15)
     row(6, bare ? 0.631 : 0.506, 0.137, 0.18)
-    colors.push(blend(hair, cream, rear * [0, 0.02, 0.058, 0.014][i % 4]!))
+    colors.push(blend(hair, cream, rear * [0, 0.029, 0.079, 0.019][i % 4]!))
   }
   loft(cap, hair, 0.119, colors)
   if (style === 'pony') {
@@ -290,6 +297,15 @@ export function drawHead(
     if (lenses) {
       g.box(x, 0.128, 0.31, 0.211, 0.165, 0.021, gold)
       g.box(x, 0.138, 0.323, 0.188, 0.143, 0.01, blend(skin, '#bde9eb', 0.38))
+      g.face(
+        [
+          [x + s * 0.044, 0.273, 0.33],
+          [x + s * 0.072, 0.273, 0.33],
+          [x + s * 0.091, 0.239, 0.33],
+          [x + s * 0.076, 0.229, 0.33],
+        ],
+        '#fff9d6',
+      )
       g.box(s * 0.022, 0.208, 0.318, 0.052, 0.022, 0.022, gold)
       g.face(
         [
@@ -304,7 +320,7 @@ export function drawHead(
     const z = lenses ? 0.335 : 0.311
     oval(x, 0.198, z, 0.053, 0.069, ink)
     oval(x, 0.178, z + 0.001, 0.043, 0.044, blend(ink, hair, 0.34))
-    oval(x, 0.164, z + 0.002, 0.032, 0.023, blend(ink, trim, 0.49))
+    oval(x, 0.164, z + 0.002, 0.033, 0.024, blend(ink, trim, 0.58))
     oval(x - 0.016, 0.226, z + 0.003, 0.018, 0.02, '#fffdf5')
     oval(x + 0.016, 0.174, z + 0.004, 0.008, 0.009, cream)
     const brow = blend(hair, ink, 0.52)
@@ -318,6 +334,15 @@ export function drawHead(
         [x - 0.021 * s, 0.292, z],
       ],
       brow,
+    )
+    g.face(
+      [
+        [s * 0.066, 0.223, z + 0.001],
+        [s * 0.149, 0.261, z + 0.001],
+        [s * 0.193, 0.253, z + 0.001],
+        [s * 0.159, 0.247, z + 0.001],
+      ],
+      ink,
     )
     oval(0.156 * s, 0.113, 0.311, 0.035, 0.016, blush)
     oval(0.151 * s, 0.117, 0.312, 0.014, 0.004, blend(blush, cream, 0.43))

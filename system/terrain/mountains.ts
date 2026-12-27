@@ -2,7 +2,7 @@ import spire from './spire.json' with { type: 'json' }
 import mesa from './mesa.json' with { type: 'json' }
 import { mountainModel } from '@myaiworld/assets/schemas/landscape.mjs'
 import { hash, landClimate } from './appearance.js'
-import { blend } from '../materials/surfaces.js'
+import { blend, facet } from '../materials/surfaces.js'
 import type { Mountain } from '@myaiworld/assets/schemas/landscape.mjs'
 import type { Geometry } from '../geometry.js'
 import { varietyAt } from '../resources/variety.js'
@@ -257,9 +257,14 @@ export function rockFloor(
           : band % 3 === 0
             ? middle
             : colors[0]
+    const facing = (dx * 0.84 - dz * 0.58) / Math.sqrt(0.19 + gradient * gradient)
     const sheltered = gradient < 0.52 || (gradient < 0.91 && dx < 0.28)
-    const color = snow && height >= line && sheltered ? snow[dx > 0 ? 1 : 0] : tone
-    g.face([shift(a), shift(b), shift(c)], color, 0.92 + 0.24 * dx - 0.17 * dz + random() * 0.08)
+    const cap = snow && height >= line && sheltered
+    const stratum = gradient > 0.32 && band % 3 === 0 ? blend(tone, colors[3], 0.32) : tone
+    const color = cap ? snow[facing > 0 ? 1 : 0] : stratum
+    // Preserve every sampled vertex. The two tints meet at the actual ridge.
+    const tint = facet(color, facing * (cap ? 0.46 : 0.88))
+    g.face([shift(a), shift(b), shift(c)], tint, 0.9 + 0.096 * facing + random() * 0.04)
   })
   // Angular talus and exposed seams follow the same local facets as the ground.
   for (let i = 0; i < 68; i++) {
@@ -267,7 +272,8 @@ export function rockFloor(
       v = random() * 14 - 7
     const { height: h, dx, dz } = surface.sample(u, v)
     const w = 0.12 + random() * 0.47
-    const tone = snow && h >= line ? snow[0] : colors[(i % 3) + 1]!
+    const tone = snow && h >= line && Math.hypot(dx, dz) < 0.85 ? snow[0] : colors[(i % 3) + 1]!
+    if (Math.max(Math.abs(x), Math.abs(z)) > 16 && i % 3) continue
     if (grass && Math.hypot(dx, dz) < 0.43) {
       for (let j = -2; j <= 2; j++) {
         const a = u + j * 0.054,
@@ -284,6 +290,21 @@ export function rockFloor(
       }
     } else if (i % 3 === 0 && h < rise * 0.62) {
       g.tier(x + u, h - 0.13, z + v, w, 0.15 + w * 0.18, w * 0.46, tone, 5, 0.71)
+      // Smaller chips lie downhill, sampled independently on the next facet.
+      const k = 0.41 / (Math.hypot(dx, dz) || 1)
+      const a = u - k * dx + 0.1,
+        b = v - k * dz - 0.08
+      g.tier(
+        x + a,
+        surface.sample(a, b).height - 0.06,
+        z + b,
+        w * 0.43,
+        0.076 + w * 0.065,
+        w * 0.29,
+        facet(tone, -0.53),
+        5,
+        0.65,
+      )
     } else {
       const k = w / (Math.hypot(dx, dz) || 1)
       const point = (a: number, b: number): Point => [

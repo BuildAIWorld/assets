@@ -59,9 +59,12 @@ export const precipitationShader = {
       p+=center;
       vec3 right=vec3(view[0].x,view[1].x,view[2].x);
       vec3 up=vec3(view[0].y,view[1].y,view[2].y);
-      float size=.022+.028*seed(i+419.);
-      p+=uv.x*right*mix(.012,size,flake);
-      p+=uv.y*mix(vec3(-wind/speed,1.,0.)*.19,up*size,flake);
+      float depth=seed(i+419.);
+      float size=.018+.036*depth;
+      opacity*=.68+.32*depth;
+      opacity*=1.-.57*smoothstep(.965,1.,fall);
+      p+=uv.x*right*mix(.008+.005*depth,size,flake);
+      p+=uv.y*mix(vec3(-wind/speed,1.,0.)*(.116+depth*.094),up*size,flake);
       gl_Position=viewProjection*vec4(p,1.);
     }`,
   fragmentSource: `
@@ -70,6 +73,6 @@ export const precipitationShader = {
     varying float flake,opacity;
     void main(){
       float edge=1.-smoothstep(.48,1.,length(uv));
-      gl_FragColor=vec4(mix(vec3(.71,.88,1.),vec3(1.),flake),edge*opacity*mix(.62,.98,flake));
+      gl_FragColor=vec4(mix(vec3(.71,.88,1.),vec3(1.),flake),edge*opacity*mix(.46-.24*uv.y,.93,flake));
     }`,
 }

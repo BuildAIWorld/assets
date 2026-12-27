@@ -1,3 +1,4 @@
+import { facet } from '../materials/surfaces.js'
 import { parcelSurface, mountainPaint } from '../terrain/mountains.js'
 import { treeAt, drawTreeModel } from './treeModel.js'
 import type { TreeAppearance } from './trees.js'
@@ -41,6 +42,36 @@ export function deposit(
     for (let i = 0; i < 10; i++)
       g.face([point(0, 0), point((i * Math.PI) / 5, 1), point(((i + 1) * Math.PI) / 5, 1)], shadow)
   } else g.tier(x + size * 0.15, y + 0.012, z - 0.13, size, 0, size, shadow, 9, 0.72)
+  if (detail === 'near' && !surface.sloped) {
+    const occlusion = facet(shadow, -1)
+    g.tier(
+      x,
+      y + 0.015,
+      z,
+      size * (tree ? 0.67 : 1.1),
+      0,
+      size * (tree ? 0.67 : 1.1),
+      occlusion,
+      8,
+      0.82,
+    )
+    if (tree)
+      for (let j = 0; j < 5; j++) {
+        const a = j * 2.4 + n.slot
+        const w = size * (0.39 + 0.07 * (j % 3))
+        g.tier(
+          x + size * (0.24 + 0.38 * Math.cos(a)),
+          y + 0.013 + j * 0.00027,
+          z + size * (0.27 * Math.sin(a) - 0.14),
+          w,
+          0,
+          w,
+          shadow,
+          6,
+          0.75,
+        )
+      }
+  }
   if (!tree)
     return drawOre(
       g,

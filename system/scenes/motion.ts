@@ -30,12 +30,16 @@ export function walk(
     const bridge = !sheep && Math.abs(p.x - 0.1) < 0.62 && Math.abs(p.z + 1.5) < 0.25
     root.position.set(p.x, bridge ? 0.555 : sheep ? 0.395 : 0.452, p.z)
     root.rotation.y = p.yaw + (u > 0.5 ? Math.PI : 0)
-    body.position.y = Math.sin(stride) ** 2 * 0.016
-    body.rotation.z = sheep ? 0.062 * Math.sin(stride * 2) : 0.026 * Math.sin(stride)
+    body.position.y = Math.sin(stride) ** 2 * (sheep ? 0.009 : 0.016)
+    body.rotation.z = sheep ? 0.037 * Math.sin(stride * 2) : 0.026 * Math.sin(stride)
     shadow.isVisible = !bridge
     legs.forEach((leg, i) => {
-      leg.position.y = 0.139 + 0.021 * Math.max(0, (i ? 1 : -1) * Math.cos(stride))
-      leg.rotation.z = (i ? 1 : -1) * 0.49 * Math.sin(stride)
+      const side = i ? 1 : -1
+      leg.rotation.z = side * (sheep ? 0.24 : 0.49) * Math.sin(stride)
+      const reach = sheep
+        ? 0.138 * Math.cos(leg.rotation.z) + 0.13 * Math.abs(Math.sin(leg.rotation.z))
+        : 0.139
+      leg.position.y = reach + 0.021 * Math.max(0, side * Math.cos(stride))
     })
   }
 }
@@ -50,10 +54,17 @@ export function fly(bird: Transform, wings: readonly Transform[], i: number) {
       -6.85 + Math.cos(a) * 1.21 + (i % 3) * 0.32,
     )
     bird.rotation.z = 0.14 * Math.cos(a)
-    const flap = Math.max(0, Math.min(1, 1.8 * Math.sin(t * 1.42 + i) + 0.36))
+    const stroke = Math.max(0, Math.min(1, 1.55 * Math.sin(t * 1.42 + i) + 0.38))
+    const flap = stroke * stroke * (3 - 2 * stroke)
+    const beat = t * 6 + i
     bird.rotation.y = Math.atan2(1.21 * Math.sin(a), 6 * Math.cos(a))
     wings.forEach(
-      (w, k) => (w.rotation.x = (k ? 1 : -1) * (0.12 + 0.53 * flap * Math.sin(t * 6 + i))),
+      (w, k) =>
+        (w.rotation.x =
+          (k ? 1 : -1) *
+          (0.12 +
+            0.53 * flap * Math.sin(beat + 0.23 * Math.cos(beat)) +
+            (k ? 1 : -1) * 0.071 * Math.sin(a))),
     )
   }
 }

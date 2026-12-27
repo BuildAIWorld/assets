@@ -88,6 +88,13 @@ export function guardian(part: Part, root: Joint, index: number) {
       )
     }
   }
+  // A recessed bezel and two short, contrasting collar folds frame the
+  // individual stone. Both folds move with the chest, clear of the arms.
+  part(chest, 'rock', 0, -0.46, 0.515, 0.254, 0.277, 0.077, ink)
+  for (const k of [-1, 1]) {
+    part(chest, 'box', 0.206 * k, -0.413, 0.439, 0.237, 0.042, 0.05, trim).rotation.z = k * 0.37
+    part(chest, 'rock', 0.306 * k, -0.365, 0.467, 0.069, 0.077, 0.046, brass)
+  }
   // The embroidered diamonds follow the diagonal of the sash.
   for (let j = -2; j <= 2; j++) {
     const x = 0.114 * j
@@ -498,6 +505,11 @@ export function olympus(part: Part, root: Joint) {
     }
     for (let j = 0; j < 5; j++) {
       part(base, 'box', 0, 0.33 - j * 0.09, 1.47 + j * 0.17, 2.65 + 0.07 * j, 0.111, 0.29, marble)
+    }
+    part(base, 'box', 0, 2.017, 0, 5.31, 0.103, 2.984, 0x874521)
+    for (const k of [-1, 1]) {
+      part(base, 'box', k * 0.692, 1.145, 0.101, 0.111, 1.991, 0.164, 0xc17a3d)
+      part(base, 'box', k * 0.69, 2.023, 0.127, 0.211, 0.105, 0.241, light)
     }
     part(base, 'box', 0, 2.117, 0, 5.46, 0.106, 3.02, gold)
     for (let i = -10; i <= 10; i++) {

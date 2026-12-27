@@ -27,10 +27,17 @@ export function villages(g: Geometry) {
     g.tier(x, 0.39, z, d * 1.16, 0.14, d * 1.12, '#839493', 8)
     g.tier(x, 0.53, z, d, h - 0.14, d * 0.86, stone, 8)
     g.tier(x, y - 0.09, z, d * 0.96, 0.09, d * 1.1, '#d09c62', 8)
+    g.tier(x, y - 0.032, z, d * 1.37, 0.042, d * 1.35, '#523728', 8)
+    for (const f of [0.26, 0.57]) {
+      const span = d * (1.36 - f * 0.97)
+      g.tier(x, y + d * 0.91 * f, z, span, d * 0.046, span - d * 0.061, '#205969', 8)
+    }
     g.tier(x, y, z, d * 1.31, d * 0.91, d * 0.34, roof, 8)
     g.tier(x, y + d * 0.91, z, d * 0.37, d * 0.48, 0, '#204963', 8)
     g.tier(x, y + d * 1.34, z, d * 0.15, 0.088, 0, gold, 6)
     for (const s of [-1, 1]) {
+      g.box(x, y - 0.337, z + s * d * 0.428, 0.106, 0.031, 0.052, '#a6754e')
+      g.box(x, y - 0.284, z + s * d * 0.439, 0.036, 0.079, 0.011, '#fbc673')
       g.box(x, y - 0.31, z + s * d * 0.405, 0.062, 0.14, 0.028, dark)
       g.box(x + s * d * 0.405, y - 0.31, z, 0.028, 0.14, 0.062, dark)
     }
@@ -54,6 +61,13 @@ export function villages(g: Geometry) {
   g.tier(x, 0.38, z, 0.52, 0.78, 0.37, stone, 9)
   g.tier(x, 1.16, z, 0.61, 0.39, 0, '#df542f', 9)
   g.box(x, 0.38, z - 0.244, 0.14, 0.26, 0.04, '#633826')
+  g.tier(x, 0.392, z, 0.607, 0.091, 0.575, '#817269', 9)
+  g.tier(x, 1.113, z, 0.584, 0.049, 0.616, '#8c462a', 9)
+  g.box(x, 1.016, z - 0.216, 0.127, 0.101, 0.163, '#643224')
+  for (const s of [-1, 1]) {
+    g.box(x + s * 0.214, 0.794, z, 0.029, 0.146, 0.108, '#343f49')
+    g.box(x + s * 0.216, 0.772, z, 0.073, 0.027, 0.159, '#af7039')
+  }
   // Grain fields alternate with grassy terraces.
   for (const [a, b] of [
     [-4.47, -4.83],

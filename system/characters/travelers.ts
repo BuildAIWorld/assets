@@ -3,6 +3,8 @@ import type { Geometry } from '../geometry.js'
 export function walkerBody(g: Geometry, shirt?: string) {
   if (shirt) {
     g.tier(0, 0.13, 0, 0.166, 0.16, 0.135, shirt, 7)
+    g.tier(0, 0.254, 0, 0.169, 0.044, 0.16, '#fff1c5', 7)
+    g.box(-0.083, 0.252, 0, 0.104, 0.032, 0.135, '#c98345')
     g.box(-0.078, 0.16, 0, 0.076, 0.117, 0.128, '#794128')
     g.tier(0, 0.285, 0, 0.14, 0.114, 0.149, '#f5ad74', 8)
     g.tier(0, 0.38, 0, 0.24, 0.022, 0.24, '#df9028', 9)
@@ -19,6 +21,18 @@ export function walkerBody(g: Geometry, shirt?: string) {
       g.tier(0.03, 0.171, side * 0.1, 0.13, 0.071, 0.061, '#fff7e2', 7)
     }
     g.box(0.238, 0.142, 0, 0.044, 0.046, 0.081, '#ac7768')
+    for (const s of [-1, 1]) {
+      g.tier(-0.09, 0.121, 0.062 * s, 0.18, 0.093, 0.166, '#f6ebd4', 7, 0.87)
+      g.tier(-0.09, 0.214, 0.062 * s, 0.166, 0.061, 0.093, '#fffaeb', 7, 0.87)
+      g.face(
+        [
+          [0.166, 0.254, 0.072 * s],
+          [0.082, 0.219, 0.153 * s],
+          [0.148, 0.199, 0.102 * s],
+        ],
+        '#785444',
+      )
+    }
     g.box(-0.173, 0.173, 0, 0.066, 0.057, 0.058, '#ffffff')
   }
 }
@@ -26,7 +40,12 @@ export function walkerBody(g: Geometry, shirt?: string) {
 export function walkerStride(g: Geometry, side: number, shirt?: string) {
   const z = side * (shirt ? 0.045 : 0.069)
   if (!shirt) {
-    for (const x of [-0.1, 0.1]) g.box(x, -0.13, z, 0.04, 0.134, 0.039, '#443437')
+    // Each existing pivot drives a diagonal pair.
+    for (const x of [-0.1, 0.1]) {
+      const lateral = z * Math.sign(x)
+      g.tier(x, -0.132, lateral, 0.045, 0.148, 0.062, '#59433c', 6)
+      g.tier(x, -0.138, lateral, 0.061, 0.038, 0.053, '#302736', 5)
+    }
   } else {
     g.box(0, -0.135, z, 0.055, 0.14, 0.055, '#293347')
     g.box(0.014, -0.14, z, 0.08, 0.042, 0.06, '#422824')
@@ -49,6 +68,7 @@ export function contact(g: Geometry, sheep: boolean) {
 }
 
 export function gullBody(g: Geometry) {
+  for (const side of [-1, 1]) g.box(0.103, 0.049, side * 0.028, 0.016, 0.014, 0.009, '#303541')
   g.tier(0.087, 0.028, 0, 0.071, 0.051, 0.049, '#fff9e7', 6)
   g.face(
     [
@@ -70,6 +90,16 @@ export function gullBody(g: Geometry) {
 }
 
 export function gullWing(g: Geometry, side: number) {
+  for (let k = 0; k < 3; k++) {
+    g.face(
+      [
+        [-0.04, 0.105, side * 0.19],
+        [-0.165 + 0.028 * k, 0.024 + k * 0.007, side * (0.312 + k * 0.023)],
+        [0.012, 0.112, side * 0.19],
+      ],
+      k === 2 ? '#344d6a' : '#647d99',
+    )
+  }
   g.face(
     [
       [0.09, 0.04, 0],

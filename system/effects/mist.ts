@@ -51,7 +51,8 @@ export const mistShader = {
         vec3 light=vec3(.98,1.,1.);
         float billow=smoothstep(.24,.75,density);
         vec3 color=mix(shadow,light,.26+.74*billow);
-        color+=.05*(detail-.5);
+        color+=vec3(.052,.041,.025)*(detail-.5);
+        color+=vec3(.055,.039,.017)*smoothstep(.36,.63,bank)*(1.-billow);
         gl_FragColor=vec4(color,opacity);
       }`,
 }

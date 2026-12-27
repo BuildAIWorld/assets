@@ -20,3 +20,5 @@ The development team reviews drawing code as core code and ships it with the cli
 One object may use different drawings at different scales. Check the view table before editing trees. [geometry.ts](geometry.ts) specifies primitives, local transforms and building callbacks. [random.ts](random.ts) provides repeatable randomness for visual detail only. The [client](https://github.com/BuildAIWorld/web/blob/main/src/engine/README.md) creates and releases scenes and GPU objects.
 
 [Parent guide](../README.md) · [Contributor instructions](../AGENTS.md)
+
+Run `npm run check` from the asset repository root to validate the system models, including the ground detail boundary, harvest shells, ice transitions and map icon threshold. The SDK packages these changes through the existing entry points. No new scene, engine or external texture provider is required.
