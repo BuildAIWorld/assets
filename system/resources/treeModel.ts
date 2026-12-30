@@ -93,15 +93,50 @@ export function drawTreeModel(
   height: number,
   seed = 0,
   floor?: (x: number, z: number) => number,
+  surveyed = false,
 ) {
   const layers = model[detail] ?? model.base
   const sides = detail === 'near' ? 9 : detail === 'base' ? 7 : 5
   const h = (height * model.height) / 1000000
+  // Break up repeated silhouettes without rerolling the stock or species.
+  if (surveyed) width *= 1.03 + 0.16 * Math.cos(seed * 3.4)
   const w = width / 1000
   const trunk = model.trunk * w
-  if (!model.bare)
+  const crooked = surveyed && detail === 'near' && !model.bare
+  if (crooked) {
+    const top = layers[0]![0] + 76
+    const trunkRing = (v: number, r: number): Point[] =>
+      Array.from({ length: 7 }, (_, i) => {
+        const angle = seed + (i * Math.PI * 2) / 7
+        const lean = trunk * Math.sin(v * 3.8) * 0.29
+        return [
+          x + lean * Math.sin(seed) + Math.cos(angle) * r * trunk,
+          y + v * h * top,
+          z + lean * Math.cos(seed) + Math.sin(angle) * r * trunk,
+        ]
+      })
+    const rings = [
+      trunkRing(0, 0.67),
+      trunkRing(0.33, 0.49),
+      trunkRing(0.72, 0.4),
+      trunkRing(1, 0.32),
+    ]
+    for (let k = 1; k < rings.length; k++) {
+      const a = rings[k - 1]!,
+        b = rings[k]!
+      for (let i = 0; i < 7; i++) {
+        const j = (i + 1) % 7
+        g.face(
+          [a[i]!, b[i]!, b[j]!, a[j]!],
+          model.colors[i % 3 ? 0 : 1],
+          0.82 + 0.19 * Math.sin(seed + i),
+        )
+      }
+    }
+  } else if (!model.bare)
     g.tier(x, y, z, trunk, h * (layers[0]![0] + 40), trunk * 0.65, model.colors[0], sides)
-  if (detail === 'near') g.tier(x, y, z, trunk * 1.6, h * 95, trunk, model.colors[1], sides)
+  if (detail === 'near' && !crooked)
+    g.tier(x, y, z, trunk * 1.6, h * 95, trunk, model.colors[1], sides)
   if (detail === 'near') {
     const tone = blend(model.colors[0], model.colors[1], 0.5)
     for (let i = 0; i < 6; i++) {
@@ -132,6 +167,24 @@ export function drawTreeModel(
       for (let i = 0; i < 5; i++) {
         const a = seed + i * 2.4
         const reach = width * (0.16 + 0.026 * (i % 3))
+        if (crooked) {
+          const knee: Point = [
+            x + reach * Math.cos(a),
+            y + h * (start - 28 + 23 * i),
+            z + reach * Math.sin(a),
+          ]
+          limb(g, [x, y + h * start * (0.44 + 0.063 * i), z], knee, trunk * 0.24, model.colors[0])
+          for (const fork of [-1, 1]) {
+            const b = a + 0.53 * fork
+            const end: Point = [
+              knee[0] + reach * 0.91 * Math.cos(b),
+              knee[1] + h * (117 + 37 * fork),
+              knee[2] + reach * 0.91 * Math.sin(b),
+            ]
+            limb(g, knee, end, trunk * 0.105, model.colors[1], model.cover)
+          }
+          continue
+        }
         limb(
           g,
           [x, y + h * start * 0.63, z],
@@ -189,7 +242,7 @@ export function drawTreeModel(
       const a = (i * Math.PI * 2) / sides + seed
       const d =
         radius * w * (0.48 + 0.052 * Math.sin(3 * a + level * 0.008) + 0.031 * Math.cos(5 * a))
-      const lean = level * 0.000059 * width
+      const lean = level * (surveyed ? 0.000128 : 0.000059) * width
       return [
         x + Math.cos(a) * d + lean * Math.sin(seed),
         y + h * level + (conifer && radius > 250 ? d * 0.092 * Math.cos(4 * a) : 0),
@@ -220,7 +273,8 @@ export function drawTreeModel(
     for (let j = 0; j < count; j++) {
       const a = seed + i * 2.4 + (j * Math.PI * 2) / count
       const r = w * Math.max(lower, upper)
-      const offset = r * (0.396 + 0.047 * Math.sin(a * 4.3))
+      const offset =
+        r * (0.396 + 0.047 * Math.sin(a * 4.3) + (surveyed ? 0.088 * Math.cos(i + a * 2) : 0))
       const u = x + offset * Math.cos(a),
         v = z + offset * Math.sin(a)
       const base = y + h * (bottom + rise * (conifer ? -0.054 : 0.15) + 22 * Math.sin(a * 2))
@@ -240,6 +294,11 @@ export function drawTreeModel(
           right = fan(0.38, 0.18, 0.032)
         g.face([left, tip, shoulder], model.cover ?? leaf, 0.84)
         g.face([tip, right, shoulder], model.cover ?? leaf)
+        if (surveyed && (i + j) % 2 === 0) {
+          const lip = fan(0.47, 0.032, 0.14)
+          g.face([left, lip, fan(0.61, -0.084, -0.11)], model.cover ?? sun, 0.97)
+          g.face([right, fan(0.62, 0.12, -0.07), lip], model.cover ?? leaf, 0.85)
+        }
         const collar = fan(0.21, 0, 0.12)
         g.face([left, collar, tip], ink, 0.58)
         g.face([collar, right, tip], ink, 0.72)
@@ -248,6 +307,25 @@ export function drawTreeModel(
       } else {
         // One offset bud per branch, with a dark underside and a broken lit rim.
         const riseY = h * rise * (0.72 + 0.14 * Math.sin(a * 2.1))
+        if (surveyed) {
+          const k = size * 0.23
+          const twig: Point = [u + k * Math.cos(a), base + riseY * 0.44, v + k * Math.sin(a)]
+          for (let b = 0; b < 4; b++) {
+            const d = a + b * 1.57
+            g.face(
+              [
+                twig,
+                [u + k * Math.cos(d), base + riseY * 0.69, v + k * Math.sin(d)],
+                [
+                  twig[0] + k * 1.34 * Math.cos(d),
+                  base + riseY * (0.74 + 0.18 * b),
+                  twig[2] + k * 1.34 * Math.sin(d),
+                ],
+              ],
+              model.cover ?? (b % 2 ? leaf : sun),
+            )
+          }
+        }
         const bottomTip: Point = [u, base - riseY * 0.29, v]
         const top: Point = [
           u - size * 0.15 * Math.cos(a),

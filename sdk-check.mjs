@@ -59,9 +59,11 @@ try {
     import { createHash } from 'node:crypto'
 import { join } from 'node:path'
     import { icons, sample, packer, inspectOfficial, installOfficial } from '@myaiworld/assets/node'
-    import { drawResources } from '@myaiworld/assets/models.js'
+    import { drawResources, surveyedSurface, currentShader } from '@myaiworld/assets/models.js'
     import { guardian, olympus } from '@myaiworld/assets/council'
     import * as marks from '@myaiworld/assets/branding'
+    assert.equal(typeof surveyedSurface, 'function')
+    assert.match(currentShader.fragmentSource, /flow/)
     assert.equal(typeof guardian, 'function')
     assert.equal(typeof olympus, 'function')
     assert.deepEqual(Object.keys(marks).sort(), ['emblem', 'gameEmblem', 'gameWordmark', 'quill', 'temple', 'wordmark'])
@@ -104,6 +106,11 @@ import { join } from 'node:path'
     export * as catalog from '@myaiworld/assets/schemas/collection.mjs'
   `)
   writeFileSync(join(cwd, 'types.ts'), `
+    import { surveyedSurface, parcelSurface, type SurveyPlot } from '@myaiworld/assets/models.js'
+    const plot: SurveyPlot = { x:0,z:0,prepared:false,terrain:1,cornersDm:[10,10,10,10],
+      ports:0,flow:{kind:0,levelDm:null,outlet:null} }
+    surveyedSurface([plot])[0].sample(0,0)
+    parcelSurface({...plot,elevation:1}).sample(0,0)
     export * from './browser.js'
     export * from '@myaiworld/assets/node'
   `)

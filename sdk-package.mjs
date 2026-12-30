@@ -69,7 +69,7 @@ export function pack(destination) {
     put(out, 'dist/branding.js', urls.join(''))
     put(out, 'dist/branding.d.ts', Object.keys(marks).map((key) => 'export declare const ' + key + ': string\n').join(''))
     const manifest = {
-      name, version: '1.1.1', type, exports, dependencies, peerDependencies, peerDependenciesMeta,
+      name, version: '1.2.0', type, exports, dependencies, peerDependencies, peerDependenciesMeta,
       license: 'GPL-3.0-or-later WITH Classpath-exception-2.0',
       repository: { type: 'git', url: 'git+https://github.com/BuildAIWorld/assets.git' },
       publishConfig: { access: 'public' },

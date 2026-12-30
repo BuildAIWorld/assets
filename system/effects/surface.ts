@@ -1,5 +1,4 @@
-// The river demo supplies an authored channel. Game tiles have no downstream
-// vector, so their streamlets travel both ways on the same continuous field.
+// Legacy tiles lack a downstream vector. Surveyed terrain uses currentShader.
 export const waterLight = `
 float waterNoise(vec2 p) {
   return sin(p.x + sin(p.y * .73)) * cos(p.y + .42 * sin(p.x * 1.75));
@@ -75,10 +74,13 @@ export const surfaceMotion = {
       artLocal=positionUpdated-vec3(artAnchor.x,artAnchor.y,artAnchor.z);
       if(artAnchor.w<0.) {
         float h=max(0.,artLocal.y-.13);
-        float phase=artClock.x*1.75+artClock.y*.33+artClock.z*.21-.54*h;
+        vec2 cell=mod(artClock.yz,256.);
+        float phase=artClock.x*1.75+dot(cell,vec2(13.,9.))*.0245436926-.54*h;
         float twig=smoothstep(.45,1.8,h)*sin(phase*2.18+3.2*artLocal.z+artLocal.x*1.4);
         float gust=.69*sin(phase)+.23*sin(phase*1.83+artLocal.z*1.8)+.16*twig;
-        float flex=h*min(h,3.6)*.009;
+        float crown=smoothstep(.75,2.55,h);
+        gust+=.17*crown*sin(phase*3.91+5.6*artLocal.x+4.2*artLocal.z);
+        float flex=h*min(h,3.6)*.009*(.58+.42*crown);
         positionUpdated.xz+=vec2(gust,.36*cos(phase*.84))*flex*artClock.w;
       }
     `,

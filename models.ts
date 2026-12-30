@@ -59,3 +59,7 @@ export { parcelSurface } from './system/terrain/mountains.js'
 export { waterPaint } from './system/terrain/water.js'
 
 export { surfaceMotion } from './system/effects/surface.js'
+
+export { surveyedSurface, type SurveyedTile, type WaterVertex } from './system/terrain/survey.js'
+export type { SurveyPlot } from './system/terrain/channel.js'
+export { currentShader } from './system/effects/current.js'

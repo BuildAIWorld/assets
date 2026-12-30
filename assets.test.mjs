@@ -554,3 +554,296 @@ test('ice borders grow continuously and snow starts only at the public threshold
     assert.deepEqual(states.at(-1), states[0])
   }
 })
+
+const surveyedPlot = (
+  x,
+  z,
+  h,
+  ports = 0,
+  levelDm = null,
+  side = null,
+  out = null,
+  kind = side === null ? 0 : 6,
+) => ({
+  x,
+  z,
+  prepared: false,
+  terrain: kind === 0 ? 3 : kind === 6 ? -2 : kind === 1 ? 0 : -1,
+  cornersDm: typeof h === 'number' ? [h, h, h, h] : h,
+  ports,
+  flow: { kind, levelDm, outlet: side === null ? null : { side, levelDm: out } },
+})
+function near(a, b) {
+  assert.ok(Math.abs(a - b) < 1e-7, a + ' != ' + b)
+}
+function seam(a, b) {
+  const dx = b.x - a.x,
+    dz = b.z - a.z
+  for (let i = -8; i <= 8; i += 0.25) {
+    const l = a.sample(8 * dx + i * dz, 8 * dz + i * dx),
+      r = b.sample(-8 * dx + i * dz, -8 * dz + i * dx)
+    for (const k of ['height', 'depth', 'vx', 'vz']) near(l[k], r[k])
+    if (Number.isInteger(i)) {
+      const normal = (tile, x, z) => tile.ground[(z + 8) * 17 + x + 8].normal
+      const n = normal(a, 8 * dx + i * dz, 8 * dz + i * dx)
+      normal(b, -8 * dx + i * dz, -8 * dz + i * dx).forEach((v, k) => near(v, n[k]))
+    }
+  }
+}
+test('survey grid shares seams, normals, datum and the walking triangles', async () => {
+  const { surveyedSurface } = await import('@myaiworld/assets/models.js')
+  const a = surveyedPlot(-1, 0, [970, 1020, 990, 1060]),
+    b = surveyedPlot(0, 0, [1020, 1230, 1060, 1160])
+  b.prepared = true
+  const [left, right] = surveyedSurface([a, b], 100)
+  seam(left, right)
+  near(left.sample(-8, -8).height, -3)
+  near(left.sample(0, 0).height, 1)
+  near(right.sample(-4, 4).height, right.sample(4, -4).height)
+  assert.equal(left.water.length, 0)
+  for (const tile of [left, right]) {
+    assert.equal(tile.indices.length, 1536)
+    for (let i = 0; i < tile.indices.length; i += 3) {
+      const points = tile.indices.slice(i, i + 3).map((k) => tile.ground[k].position)
+      const [x, y, z] = [0, 1, 2].map((k) => points.reduce((n, p) => n + p[k], 0) / 3)
+      near(tile.sample(x, z).height, y)
+    }
+  }
+  assert.throws(() => surveyedSurface([a, { ...b, cornersDm: [0, 0, 0, 0] }]), /edge/)
+})
+
+test('all outlet directions carry surface, flow and foam through a shared lip', async () => {
+  const { surveyedSurface } = await import('@myaiworld/assets/models.js')
+  for (const [side, [dx, dz]] of [
+    [-1, 0],
+    [1, 0],
+    [0, -1],
+    [0, 1],
+  ].entries()) {
+    const a = surveyedPlot(0, 0, 600, 1 << side, 600, side, 599)
+    const b = surveyedPlot(dx, dz, 600, 3 << (side & 2), 599, side, 598)
+    const [up, down] = surveyedSurface([a, b], 58)
+    seam(up, down)
+    near(up.sample(0, 0).water, 2)
+    near(down.sample(0, 0).water, 1.9)
+    let previous = Infinity
+    for (let i = -8; i <= 8; i += 0.25) {
+      const v = down.sample(dx * i, dz * i)
+      assert.ok(v.depth > 0 && v.water <= previous + 1e-7)
+      assert.ok(dx * v.vx + dz * v.vz > 0)
+      previous = v.water
+    }
+    assert.throws(() => surveyedSurface([b]), /upstream/)
+    const [isolated] = surveyedSurface([b], 58, undefined, [a])
+    assert.deepEqual(isolated.water, down.water)
+  }
+})
+test('falling reach across rising ground, bend, confluence and independent lips', async () => {
+  const { surveyedSurface } = await import('@myaiworld/assets/models.js')
+  const west = surveyedPlot(-1, 0, [31, 25, 31, 25], 2, 28, 1, 24)
+  const north = surveyedPlot(0, -1, [32, 32, 25, 29], 8, 29, 3, 26)
+  const here = surveyedPlot(0, 0, [25, 29, 25, 29], 7, 24, 1, 23)
+  const [a, b, c] = surveyedSurface([west, north, here])
+  seam(a, c)
+  seam(b, c)
+  near(c.sample(0, 0).water, 2.4)
+  near(c.sample(8, 0).water, 2.3)
+  assert.ok(c.sample(0, -6).vz > 0 && c.sample(6, 0).vx > 0)
+  assert.equal(c.sample(7, 7).water, null)
+  const lip = surveyedPlot(0, 0, 600, 5, null, null, null, 2)
+  const [pool] = surveyedSurface([lip], 0, undefined, [
+    surveyedPlot(-1, 0, 600, 2, 600, 1, 590),
+    surveyedPlot(0, -1, 600, 8, 600, 3, 586),
+  ])
+  assert.equal(pool.sample(0, 0).water, null)
+  near(pool.sample(-8, 0).water, 59)
+  near(pool.sample(0, -8).water, 58.6)
+  const falls = surveyedPlot(1, 0, [600, 520, 600, 520], 3, 560, 1, 520)
+  const [tile] = surveyedSurface([falls], 0, undefined, [surveyedPlot(0, 0, 600, 2, 600, 1, 599)])
+  assert.ok(tile.water.some((v) => v.current[3] > 0.4))
+  for (const {
+    position: [x, y, z],
+    current,
+  } of tile.water) {
+    const v = tile.sample(x, z)
+    near(v.height + v.depth, y)
+    near(current[2], v.depth)
+  }
+})
+test('closed pools, estuary and coastal corners share levels without inventing outlets', async () => {
+  const { surveyedSurface } = await import('@myaiworld/assets/models.js')
+  for (const kind of [3, 4, 5]) {
+    const [lake] = surveyedSurface([surveyedPlot(0, 0, 260, 0, 260, null, null, kind)])
+    assert.equal(lake.sample(0, 0).water, 26)
+    assert.ok(lake.water.every((v) => v.current[0] === 0 && v.current[1] === 0))
+  }
+  const sea = (x, z, h) => surveyedPlot(x, z, h, 0, 0, null, null, 1)
+  const river = surveyedPlot(-1, 0, [8, 2, 8, 2], 2, 5, 1, 1)
+  const [up, mouth, south] = surveyedSurface([
+    river,
+    { ...sea(0, 0, [2, -20, 2, -20]), ports: 1 },
+    sea(0, 1, [2, -20, -4, -20]),
+  ])
+  seam(up, mouth)
+  seam(mouth, south)
+  near(mouth.sample(0, 0).water, 0)
+  const [a, b] = surveyedSurface([sea(-1, 0, -450), sea(0, 0, -450), sea(0, 1, -450)])
+  seam(a, b)
+  near(a.sample(0, 0).water, 0)
+})
+
+test('survey details and resource hits stay tied to the sampled slope', async () => {
+  const { surveyedSurface, deposit } = await import('@myaiworld/assets/models.js')
+  const p = surveyedPlot(1, 2, [990, 1020, 1030, 1040])
+  const [a] = surveyedSurface([p], 100),
+    [b] = surveyedSurface([p], 101)
+  const ink = (tile, kind, detail) => {
+    const ys = []
+    const g = {
+      tier: (_x, y) => ys.push(y),
+      box: (_x, y) => ys.push(y),
+      face: (points) => ys.push(...points.map((v) => v[1])),
+    }
+    if (kind)
+      deposit(
+        g,
+        { x: 6.99, z: -6.95, kind, slot: 0 },
+        { ...p, dx: 16, dz: 32, elevation: 3 },
+        undefined,
+        undefined,
+        detail,
+        tile,
+      )
+    else tile.details(g)
+    return ys
+  }
+  for (const kind of [null, 'wood', 'ore'])
+    for (const detail of ['near', 'hit']) {
+      const xs = ink(a, kind, detail),
+        ys = ink(b, kind, detail)
+      assert.ok(xs.length)
+      assert.equal(xs.length, ys.length)
+      xs.forEach((v, i) => near(v - ys[i], 1))
+    }
+})
+
+test('survey water retains the same mesh through thaw, with stable colours at shared points', async () => {
+  const { surveyedSurface } = await import('@myaiworld/assets/models.js')
+  const here = surveyedPlot(0, 0, [600, 600, 600, 600], 1, 600, 0, 599)
+  const west = surveyedPlot(-1, 0, [571, 600, 571, 600], 3, 585, 0, 571)
+  const plots = [here, west]
+  const frozen = surveyedSurface(plots, 0, {
+    environment: new Map([['0,0', { waterStyle: 'river', waterIce: 10000 }]]),
+  })
+  const [a, b] = surveyedSurface(plots)
+  seam(a, b)
+  assert.equal(frozen[0].paint.ice, 1)
+  assert.equal(a.paint.ice, 0)
+  assert.deepEqual(frozen[0].water, a.water)
+  for (let j = 0; j <= 16; j++) assert.equal(a.ground[j * 17].color, b.ground[j * 17 + 16].color)
+  near(a.sample(-8, 0).water, 59.9)
+  near(b.sample(0, 0).water, 58.5)
+  near(b.sample(-8, 0).water, 57.1)
+  assert.equal(b.sample(0, 0).vx < 0, true)
+})
+
+test('open ocean retains its sea floor to the frontier and covers zero-height shelves', async () => {
+  const { surveyedSurface } = await import('@myaiworld/assets/models.js')
+  const sea = (h) => surveyedPlot(0, 0, h, 0, 0, null, null, 1)
+  const [ocean] = surveyedSurface([sea(-450)])
+  for (const vertex of ocean.ground) {
+    near(vertex.position[1], -45)
+    near(vertex.depth, 45)
+  }
+  const [shelf] = surveyedSurface([sea(0)])
+  near(shelf.sample(0, 0).water, 0)
+  assert.ok(shelf.sample(0, 0).depth > 0)
+})
+
+function surveyBatch(draw) {
+  const faces = [],
+    tiers = []
+  draw({
+    face: (points, color, light = 1) => faces.push({ points, color, light }),
+    tier: (...args) => tiers.push(args),
+  })
+  for (const { points, color, light } of faces) {
+    assert.ok(points.flat().every(Number.isFinite))
+    assert.match(color, /^#[0-9a-f]{6}$/i)
+    assert.ok(Number.isFinite(light))
+  }
+  for (const args of tiers) assert.ok(args.slice(0, 6).every(Number.isFinite))
+  const triangles =
+    faces.reduce((sum, f) => sum + f.points.length - 2, 0) +
+    tiers.reduce((sum, [, , , , h, top, , n = 4]) => sum + (h ? 2 * n : 0) + (top ? n - 2 : 0), 0)
+  return { faces, tiers, triangles }
+}
+
+test('survey cover is deterministic, thins at distance and respects prepared, sand and snow masks', async () => {
+  const { surveyedSurface } = await import('@myaiworld/assets/models.js')
+  const plot = { ...surveyedPlot(8, -5, [980, 982, 978, 980]), terrain: 1 }
+  const draw = (surface, groundSnow = false, prepared = false, far = false) => {
+    const [tile] = surveyedSurface([{ ...plot, prepared }], 97, {
+      environment: new Map([['8,-5', { surface, groundSnow }]]),
+    })
+    return surveyBatch((g) => tile.details(g, far))
+  }
+  const grass = draw('grass'),
+    sand = draw('sand'),
+    far = draw('grass', false, false, true)
+  assert.deepEqual(grass, draw('grass'))
+  assert.ok(grass.faces.some((f) => ['#ffd24e', '#fffbdd', '#c6abfa'].includes(f.color)))
+  assert.ok(grass.tiers.some((t) => t[6] === '#416f46'))
+  assert.ok(far.triangles > 0 && far.triangles < grass.triangles * 0.35)
+  assert.ok(sand.faces.length > 0 && sand.faces.every((f) => f.points.length === 4))
+  assert.equal(draw('grass', true).triangles, 0)
+  assert.equal(draw('grass', false, true).triangles, 0)
+})
+
+test('rock and snow follow the slope, daylight datum and input order preserve geometry', async () => {
+  const { surveyedSurface } = await import('@myaiworld/assets/models.js')
+  const p = { ...surveyedPlot(1, 1, [880, 1010, 980, 1110]), terrain: 4 }
+  const q = { ...surveyedPlot(2, 1, [1010, 1030, 1110, 1130]), terrain: 4 }
+  const frost = { environment: new Map([['1,1', { slopeSnow: true }]]) }
+  const [dry] = surveyedSurface([p, q], 80)
+  const [snow] = surveyedSurface([p, q], 80, frost)
+  const [other, repeat] = surveyedSurface([q, p], 80, frost)
+  seam(repeat, other)
+  assert.deepEqual(snow.ground, repeat.ground)
+  assert.deepEqual(snow.indices, dry.indices)
+  assert.deepEqual(
+    snow.ground.map((v) => v.position),
+    dry.ground.map((v) => v.position),
+  )
+  assert.notDeepEqual(snow.ground, dry.ground)
+  assert.ok(
+    surveyBatch((g) => snow.details(g)).triangles >
+      surveyBatch((g) => snow.details(g, true)).triangles,
+  )
+})
+
+test('surveyed trees and ore retain hit profiles and mineral selection across distances', async () => {
+  const { surveyedSurface, deposit } = await import('@myaiworld/assets/models.js')
+  const p = { ...surveyedPlot(-2, 5, 1000), terrain: 1, dx: 0, dz: 0, elevation: 1 }
+  const [tile] = surveyedSurface([p], 100)
+  for (const kind of ['wood', 'ore']) {
+    const n = { x: 3, z: 1, kind, slot: 4 }
+    const draw = (detail, model, ground = tile) =>
+      surveyBatch((g) => deposit(g, n, p, undefined, model, detail, ground))
+    const near = draw('near')
+    assert.ok(draw('far').triangles < near.triangles * 0.5)
+    assert.deepEqual(near, draw('near'))
+    assert.deepEqual(draw('hit'), draw('hit', undefined, null))
+    if (kind === 'ore') {
+      const colors = ['#4a4a4a', '#9d8d7e', '#fe0102', '#ff01ff']
+      const bare = {
+        rocks: [
+          { id: 'bare', model: { colors, width: 1000, height: 1000, facets: 6, crystal: 0 } },
+        ],
+      }
+      const solid = draw('near', bare)
+      assert.ok(!solid.faces.some((f) => colors.slice(2).includes(f.color)))
+      assert.ok(near.faces.some((f) => f.color === '#bdffff'))
+    }
+  }
+})

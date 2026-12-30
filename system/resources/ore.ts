@@ -11,8 +11,9 @@ export function drawOre(
   rock?: Rock,
   detail: 'near' | 'far' | 'hit' = 'near',
   floor?: (x: number, z: number) => number,
+  surveyed = false,
 ) {
-  if (detail === 'near') return outcrop(g, x, y, z, size, r, rock, floor)
+  if (detail === 'near') return outcrop(g, x, y, z, size, r, rock, floor, surveyed)
   if (detail === 'far') {
     if (rock) return smallRock(g, rock, x, y, z, size)
     g.tier(x, y, z, size * 1.15, size * 0.31, size * 0.88, '#42506a', 6, 0.89)
@@ -93,6 +94,7 @@ function outcrop(
   random: () => number,
   rock?: Rock,
   floor?: (x: number, z: number) => number,
+  surveyed = false,
 ) {
   const [dark, light, crystal, tip] = rock?.colors ?? ['#42506a', '#98a4ad', '#26c4d4', '#bdffff']
   const facets = rock?.facets ?? 7
@@ -142,6 +144,34 @@ function outcrop(
       )
     }
     g.face(cap, light)
+    if (surveyed) {
+      // Trace a broken seam down the bevel and continue it across the fresh face.
+      const line = rock?.crystal === 0 ? mid : blend(light, crystal, 0.75)
+      const split = (a: Point, b: Point, t: number): Point => [
+        a[0] + (b[0] - a[0]) * t,
+        a[1] + (b[1] - a[1]) * t + 0.005,
+        a[2] + (b[2] - a[2]) * t,
+      ]
+      const m = split(cap[0]!, cap[3]!, 0.56)
+      g.face([cap[0]!, m, split(m, cap[1]!, 0.13)], dark)
+      g.face([m, split(m, cap[1]!, 0.13), cap[2]!], line)
+      g.face([shoulder[0]!, cap[0]!, split(cap[0]!, cap[1]!, 0.13)], line)
+      if (i > 0) {
+        const dx = u + 0.19 * size * Math.cos(angle),
+          dz = v + 0.19 * size * Math.sin(angle)
+        g.tier(
+          dx,
+          (floor?.(dx, dz) ?? y) - 0.028,
+          dz,
+          0.18 * size,
+          0.129 * size,
+          0.094 * size,
+          mid,
+          5,
+          0.69,
+        )
+      }
+    }
     if (i < 2) {
       const a = cap[0]!,
         b = cap[2]!
@@ -156,15 +186,23 @@ function outcrop(
     }
   }
   if (rock?.crystal === 0) return
+  const axis = surveyed ? random() * Math.PI : 0
+  const cos = Math.cos(axis),
+    sin = Math.sin(axis)
   for (let i = -1; i <= 1; i++) {
     const h =
       ((size * 0.119 + (i === 0 ? 0.98 : 0.651 + random() * 0.24)) * (rock?.crystal ?? 1000)) / 1000
     const r = size * (i === 0 ? 0.118 : 0.085)
-    const point = (j: number, t: number, scale: number): Point => [
-      x + i * (size * 0.14 + t * 0.17) + Math.cos(j * 1.257) * r * scale,
-      y + t * h,
-      z + Math.sin(j * 1.257) * r * scale + 0.067 * t,
-    ]
+    const point = (j: number, t: number, scale: number): Point => {
+      const center = i * (size * 0.14 + t * 0.17)
+      const dx = Math.cos(j * 1.257) * r * scale
+      const dz = Math.sin(j * 1.257) * r * scale
+      // Preserve the original order of additions for unsurveyed geometry.
+      if (!surveyed) return [x + center + dx, y + t * h, z + dz + 0.067 * t]
+      const u = center + dx
+      const v = dz + 0.067 * t
+      return [x + u * cos - v * sin, y + t * h, z + u * sin + v * cos]
+    }
     for (let j = 0; j < 5; j++) {
       const a = point(j, 0.82, 1),
         b = point((j + 1) % 5, 0.82, 1)
