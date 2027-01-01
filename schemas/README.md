@@ -6,6 +6,8 @@ Use [preview and batch updates](#preview-and-batch-updates) to check multiple gr
 
 ## Single cottage
 
+The [preview declaration](cottage.d.mts) describes the read-only `tiers/1` rows used by the [example house](../system/buildings/house.ts) and [drawing callback](../system/geometry.ts). Validate incoming bytes with `preview` before drawing.
+
 - `cottage.json` is limited to 512 bytes and depth 1. Use `format: catalog/1`, `purpose: official/vara/home/cottage` and `capability: tiers/1`. `revision` is a strictly increasing positive safe integer. `length` counts content bytes. `sha256` is the lowercase hexadecimal digest and the filename.
 - Each `tiers/1` item is limited to 4096 bytes and depth 3. Its `parts` array has 1–16 tapered boxes. Each row gives material, bottom center x/y/z, bottom width, height, bottom depth and top width. Integers are thousandths of a preview cell. Bottom dimensions and height must be positive. Top width ranges from zero to bottom width. Scale top depth proportionally. Keep x and z within ±500 and y within 0–1500. No assembly instructions. Allowed materials are `core:plaster`, `core:tile`, `core:brick`, `core:oak` and `core:glass`.
 - Write compact content into an existing controlled directory, then atomically replace the catalog. After a crash, confirm no writer is active before clearing `.cottage.lock`. Retain old digest files. To restore an earlier look, repack it at a higher revision. Keep this directory separate from the static site and player data.

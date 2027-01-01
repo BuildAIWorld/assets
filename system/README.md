@@ -1,5 +1,7 @@
 # System artwork
 
+[grid.ts](grid.ts) indexes the host's island heights and prepared plots by signed `x,z` strings. It only formats coordinates. [geometry.ts](geometry.ts) derives the building callback's plan from the [cottage preview](../schemas/cottage.d.mts). The host supplies game data and interprets construction rules.
+
 The development team reviews drawing code as core code and ships it with the client. Keep wallets, chain SDKs, application state, submissions and private data out of this layer. Official organizations follow the [separate process](../organizations/README.md).
 
 | Artwork | Guide |

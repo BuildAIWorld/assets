@@ -3,9 +3,36 @@ import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import { preview } from '@myaiworld/assets/schemas/cottage.mjs'
 
-test('official cottage data passes the standalone validator', () => {
-  assert.ok(preview(readFileSync('system/buildings/cottage-1.json')))
+test('official cottage data matches the built-in blueprint', async () => {
+  const { cottage } = await import('@myaiworld/assets/models.js')
+  assert.deepEqual(preview(readFileSync('system/buildings/cottage-1.json')), cottage)
   assert.throws(() => preview(Buffer.from('{}')))
+})
+
+test('island heights and resources share signed x,z keys with the host', async () => {
+  const { landscape } = await import('@myaiworld/assets/islands.js')
+  const { drawResources } = await import('@myaiworld/assets/models.js')
+  const land = { x: -2, z: 1, elevation: 2, private: true }
+  const water = { x: 1, z: -2, elevation: 0, private: false }
+  const calls = []
+  const g = {
+    box: (...args) => calls.push(['box', ...args]),
+    tier: (...args) => calls.push(['tier', ...args]),
+    face: (...args) => calls.push(['face', ...args]),
+  }
+  const world = { region: 'wilderness', explored: [land, water], plots: [water, land] }
+  const heights = landscape(g, world, assert.fail)
+  assert.deepEqual([...heights], [['-2,1', 0.33], ['1,-2', 0.015]])
+  calls.length = 0
+  const site = { x: -2, z: 1, wood: 2, ore: 3 }
+  drawResources(g, heights, [site], false)
+  assert.ok(calls.length > 0)
+  const expected = calls.splice(0)
+  drawResources(g, new Map([['-2,1', 0.33]]), [site], false)
+  assert.deepEqual(calls, expected)
+  calls.length = 0
+  drawResources(g, heights, [{ ...site, x: 1, z: -2 }, { ...site, x: 2 }], false)
+  assert.deepEqual(calls, [])
 })
 
 test('model and map exports load without the browser', async () => {

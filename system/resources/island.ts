@@ -3,12 +3,12 @@ import { rockAt, type Landscape } from '../terrain/appearance.js'
 import { treeAt, drawTreeModel } from './treeModel.js'
 import { builtInTree, treePalette, type TreeAppearance } from './trees.js'
 import type { Geometry } from '../geometry.js'
-import { key } from '@myaiworld/game-core'
-import type { Plot } from '@myaiworld/protocol'
+import { cellKey, type Cell } from '../grid.js'
+
 export function drawResources(
   g: Pick<Geometry, 'box' | 'tier' | 'face'>,
   heights: ReadonlyMap<string, number>,
-  sites: readonly Pick<Plot, 'x' | 'z' | 'wood' | 'ore'>[],
+  sites: readonly (Cell & { wood: number; ore: number })[],
   sunny: boolean,
   style: TreeAppearance = builtInTree,
   land?: Landscape,
@@ -17,7 +17,7 @@ export function drawResources(
   const foliage = [low, mid, tip]
   for (const site of sites) {
     const { x, z, wood, ore } = site
-    const y = heights.get(key(site))
+    const y = heights.get(cellKey(site))
     if (y === undefined || y < 0.1) continue
     if (wood > 0) {
       const h = 0.52 + wood / 60

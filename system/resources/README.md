@@ -1,5 +1,7 @@
 # Trees and ore
 
+Island `drawResources` reads x, z, wood and ore. Pass the [island scene](../scenes/island.ts) height map or a map with the same [coordinate keys](../grid.ts). Missing and submerged sites are skipped.
+
 | View | Drawing code |
 | --- | --- |
 | Walking and gathering | [tree.ts](tree.ts) and [ore.ts](ore.ts) draw the models. [parcel.ts](parcel.ts) sizes them and positions shadows using known slots. |

@@ -1,4 +1,3 @@
-import type { Blueprint } from '@myaiworld/game-core'
 export const catalogLimit: number
 export const planLimit: number
 export const purpose: 'official/vara/home/cottage'
@@ -12,4 +11,18 @@ export interface Catalog {
   sha256: string
 }
 export function catalog(bytes: Uint8Array): Catalog
-export function preview(bytes: Uint8Array): Blueprint
+export function preview(bytes: Uint8Array): {
+  readonly format: 'tiers/1'
+  readonly parts: ReadonlyArray<
+    readonly [
+      surface: string,
+      x: number,
+      y: number,
+      z: number,
+      width: number,
+      height: number,
+      depth: number,
+      topWidth: number,
+    ]
+  >
+}

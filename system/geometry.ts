@@ -1,4 +1,6 @@
-import type { Blueprint } from '@myaiworld/game-core'
+import type { preview } from '@myaiworld/assets/schemas/cottage.mjs'
+
+export type Blueprint = ReturnType<typeof preview>
 
 // A trusted model describes shapes without owning a scene or GPU resources.
 export interface Geometry {

@@ -1,5 +1,7 @@
 # Scene composition
 
+The islands.js entry accepts explored x,z coordinates and optional plots with x, z, elevation and private. Its height map and the host's prepared set share [signed coordinate keys](../grid.ts). The host can pass full game records without converting them.
+
 [continents.ts](continents.ts) composes land, rivers, forests, flowers, bridges, docks and lighthouses. [archipelago.ts](archipelago.ts) composes navigation islands and sea. [travelers.ts](travelers.ts) sets routes and colors for walkers and sheep. [motion.ts](motion.ts) animates walkers, gulls, windmills, water and volcanoes. Navigation art cannot establish terrain or ownership.
 
 The optional fourth `terrain` argument collects cottage positions and scales. When supplied, the caller batches `drawCottage` separately. Otherwise use the built-in blueprint. Both paths share random sequences and coordinate transforms.

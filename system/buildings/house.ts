@@ -1,4 +1,4 @@
-import type { Blueprint } from '@myaiworld/game-core'
+import type { Blueprint } from '../geometry.js'
 
 // Official example using the same structure format as custom drafts.
 export const cottage: Blueprint = {

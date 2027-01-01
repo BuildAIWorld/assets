@@ -9,6 +9,8 @@ import inputs from './sdk-inputs.json' with { type: 'json' }
 import lock from './package-lock.json' with { type: 'json' }
 
 const [mode, tag, expected] = process.argv.slice(2)
+const gamePackage = /@myaiworld\/(?:game-core|protocol)\b/
+assert.doesNotMatch(JSON.stringify(lock.packages), gamePackage, 'workspace dependency on a game package')
 if (mode) {
   assert.equal(process.env.GITHUB_REPOSITORY, 'BuildAIWorld/assets')
   assert(['pack', 'verify'].includes(mode))
@@ -31,6 +33,7 @@ try {
   if (mode) assert.equal(tag, 'assets-sdk-v' + result.version)
   const archive = join(cwd, result.filename)
   const manifest = JSON.parse(execFileSync('tar', ['-xOf', archive, 'package/package.json']))
+  assert.doesNotMatch(JSON.stringify(manifest), gamePackage, 'game package in SDK manifest')
   assert.equal(manifest.repository.url, 'git+https://github.com/BuildAIWorld/assets.git')
   assert.equal(manifest.license, 'GPL-3.0-or-later WITH Classpath-exception-2.0')
   assert(!manifest.private && !manifest.scripts && manifest.publishConfig.access === 'public')
@@ -48,9 +51,12 @@ try {
   const entry = installed['node_modules/' + result.name]
   assert.equal(entry.version, result.version)
   assert.equal(entry.integrity, mode === 'verify' ? expected : result.integrity)
-  for (const id of ['@myaiworld/game-core', '@myaiworld/protocol']) {
-    assert.equal(installed['node_modules/' + id].version, manifest.dependencies[id])
-    assert.equal(installed['node_modules/' + id].integrity, lock.packages['node_modules/' + id].integrity)
+  assert.doesNotMatch(JSON.stringify(installed), gamePackage, 'game package in consumer dependency tree')
+  for (const { path } of result.files) {
+    if (/\.(?:m?js|d\.m?ts)$/.test(path)) {
+      const source = readFileSync(join(cwd, 'node_modules', result.name, path), 'utf8')
+      assert.doesNotMatch(source, gamePackage, path)
+    }
   }
   writeFileSync(join(cwd, 'check.mjs'), `
     import assert from 'node:assert/strict'
@@ -106,7 +112,20 @@ import { join } from 'node:path'
     export * as catalog from '@myaiworld/assets/schemas/collection.mjs'
   `)
   writeFileSync(join(cwd, 'types.ts'), `
-    import { surveyedSurface, parcelSurface, type SurveyPlot } from '@myaiworld/assets/models.js'
+    import { cottage, drawResources, surveyedSurface, parcelSurface, type Geometry, type SurveyPlot } from '@myaiworld/assets/models.js'
+    import { landscape } from '@myaiworld/assets/islands.js'
+    import { preview } from '@myaiworld/assets/schemas/cottage.mjs'
+    type Part = readonly [string, number, number, number, number, number, number, number]
+    type Plan = { readonly format: 'tiers/1', readonly parts: readonly Part[] }
+    declare const g: Geometry
+    declare const draw: (g: Pick<Geometry, 'tier'>, plan: Plan, x: number, y: number, z: number) => void
+    declare const bytes: Uint8Array
+    const plan: Plan = preview(bytes)
+    const builtIn: typeof cottage = plan
+    const cell = { x: -1, z: 2 }
+    const world = { explored: [cell], plots: [{ ...cell, private: true, elevation: 2 }] }
+    const heights = landscape(g, world, draw)
+    drawResources(g, heights, [{ ...cell, wood: 1, ore: 2 }], false)
     const plot: SurveyPlot = { x:0,z:0,prepared:false,terrain:1,cornersDm:[10,10,10,10],
       ports:0,flow:{kind:0,levelDm:null,outlet:null} }
     surveyedSurface([plot])[0].sample(0,0)

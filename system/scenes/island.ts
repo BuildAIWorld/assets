@@ -2,8 +2,7 @@ import { waterPaint, drawWater } from '../terrain/water.js'
 import { mountainPaint, drawPeak } from '../terrain/mountains.js'
 import { groundPaint, type Landscape } from '../terrain/appearance.js'
 import { randomSource } from '../random.js'
-import { key } from '@myaiworld/game-core'
-import type { Cell, Plot } from '@myaiworld/protocol'
+import { cellKey, type Cell } from '../grid.js'
 import type { Geometry, DrawStructure } from '../geometry.js'
 import { cottage } from '../buildings/house.js'
 
@@ -12,7 +11,7 @@ export function landscape(
   world: {
     region?: string
     explored: readonly Cell[]
-    plots?: readonly Pick<Plot, 'x' | 'z' | 'private' | 'elevation'>[]
+    plots?: readonly (Cell & { private: boolean; elevation: number })[]
   },
   drawStructure: DrawStructure,
   land?: Landscape,
@@ -35,9 +34,9 @@ export function landscape(
       rand() < 0.4 ? '#d3faf7' : '#83dadf',
     )
   }
-  const plots = new Map(world.plots?.map((p) => [key(p), p]))
-  const known = new Set(world.explored.map(key).filter((id) => !plots.has(id)))
-  const edge = (x: number, z: number) => !known.has(key({ x, z }))
+  const plots = new Map(world.plots?.map((p) => [cellKey(p), p]))
+  const known = new Set(world.explored.map(cellKey).filter((id) => !plots.has(id)))
+  const edge = (x: number, z: number) => !known.has(cellKey({ x, z }))
   function pine(x: number, y: number, z: number, h: number) {
     g.tier(x + 0.045, y + 0.005, z + 0.05, 0.56 * h, 0, 0.56 * h, '#64995b', 8, 0.75)
     g.box(x, y, z, 0.085, h * 0.4, 0.085, '#885132')
@@ -53,10 +52,11 @@ export function landscape(
   const heights = new Map<string, number>()
   for (const cell of world.explored) {
     const { x, z } = cell
-    const plot = plots.get(key(cell))
+    const id = cellKey(cell)
+    const plot = plots.get(id)
     if (plot) {
       const y = plot.elevation <= 0 ? 0.015 : 0.16 + 0.17 * (plot.elevation - 1)
-      heights.set(key(cell), y)
+      heights.set(id, y)
       const paint =
         plot.elevation <= 0
           ? ['#37aec5', '#259bb9', '#248bab', '#1d7ca4'][-plot.elevation]!
@@ -67,7 +67,7 @@ export function landscape(
               : sunny
                 ? '#e6ba68'
                 : '#99ce61'
-      const origin = { ...plot, prepared: prepared?.has(key(cell)) }
+      const origin = { ...plot, prepared: prepared?.has(id) }
       const waterStyle = waterPaint(land, origin)
       const ground = groundPaint(land, origin)
       const slope = mountainPaint(land, origin)
@@ -90,7 +90,7 @@ export function landscape(
     }
     const coast = edge(x + 1, z) || edge(x - 1, z) || edge(x, z + 1) || edge(x, z - 1)
     const y = coast ? 0.16 : 0.38 + Math.max(0, Math.round((z - 1) * 0.6)) * 0.16
-    heights.set(key(cell), y)
+    heights.set(id, y)
     g.box(x, -0.08, z, 1, 0.24, 1, '#ffda94')
     if (!coast)
       g.box(
