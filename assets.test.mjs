@@ -847,3 +847,75 @@ test('surveyed trees and ore retain hit profiles and mineral selection across di
     }
   }
 })
+
+test('atlas keeps slope inventory, ground and tenure separate from relief', async () => {
+  const { drawTile } = await import('@myaiworld/assets/models.js')
+  const { drawAtlasTile } = await import('@myaiworld/assets/mapArt.js')
+  const { builtInTree } = await import('@myaiworld/assets/models.js')
+  const plot = { x: -3, z: -86, elevation: 4, id: 101, ore: 1, wood: 6, prepared: false }
+  function render(mode, changes={}, layer={}, owner='public', snow=false) {
+    const calls = []
+    const g = new Proxy({}, {
+      get: (_,key) => key === "createLinearGradient" ? ()=>({addColorStop(){}}) : (...args) => calls.push([key,...args]),
+      set: (_,key,value) => {calls.push([key,value]); return true},
+    })
+    const args = [g,{...plot,...changes},0,0,28,owner,builtInTree,{environment:new Map([['-3,-86',{slopeSnow:snow}]])}]
+    if (mode) drawAtlasTile(...args,{mode,...layer})
+    else drawTile(...args)
+    return calls
+  }
+  assert.ok(!render(undefined).some(c=>c[1]==='#26c4d4'))
+  for(const style of ['natural','relief','ink','contour']){
+    const painted=render(style)
+    assert.deepEqual(painted,render(style,{elevation:1}))
+    assert.deepEqual(painted,render(style,{elevation:3}))
+    assert.notDeepEqual(painted,render(style,{}, {},'mine'))
+    assert.notDeepEqual(painted,render(style,{}, {},'public',true))
+    assert.ok(painted.some(c=>c[1]==='#26c4d4'))
+    assert.ok(painted.some(c=>c[0]==='ellipse'))
+    assert.ok(!render(style,{wood:0,ore:0}).some(c=>c[1]==='#26c4d4'||c[0]==='ellipse'))
+    assert.ok(!render(style,{prepared:true}).some(c=>c[1]==='#26c4d4'))
+  }
+  const arrow=(elevation,ports,outlet)=>render('natural',{elevation},{ports,outlet}).some(c=>c[0]==='rotate')
+  assert.ok(arrow(-2,3,1))
+  assert.ok(!arrow(-2,1,1) && !arrow(-2,3) && !arrow(4,3,1))
+  assert.notDeepEqual(render('contour'),render('contour',{}, {cornersDm:[10,190,10,190]}))
+})
+test('10 metre contours meet on shared edges even on a saddle and at negative heights',async()=>{
+  const {contours}=await import('./dist/system/maps/atlas.js')
+  function edge(h,side) {
+    const out=[]
+    contours(h,100,(level,x,z,u,v)=>{
+      assert.ok([x,z,u,v].every(k=>k>=0 && k<=1))
+      if(x===side)out.push([level,z])
+      if(u===side)out.push([level,v])
+    })
+    return out
+  }
+  const left=edge([150,-150,-150,250],1)
+  assert.deepEqual(left,[[-100,.125],[0,.375],[100,.625],[200,.875]])
+  assert.deepEqual(left,edge([-150,220,250,-120],0))
+  assert.deepEqual(edge([200,200,200,200],0),[])
+})
+
+test('survey scree stays within 12 cm of its own triangle on steep and folded land', async () => {
+  const { surveyedSurface } = await import('@myaiworld/assets/models.js')
+  for (const corners of [[1698,1786,1706,1800], [200,600,600,200], [980,992,995,1000]]) {
+    const terrain = corners[0] === 980 ? 3 : 4
+    const [tile] = surveyedSurface([{ ...surveyedPlot(-3,-86,corners), terrain }])
+    const near = surveyBatch((g) => tile.details(g))
+    const far = surveyBatch((g) => tile.details(g, true))
+    assert.deepEqual(near, surveyBatch((g) => tile.details(g)))
+    assert(near.faces.length > 0 && near.faces.length <= 28 * 5)
+    assert(far.faces.length < near.faces.length)
+    const keys = new Set(near.faces.map((f) => JSON.stringify(f)))
+    for (const face of far.faces) assert(keys.has(JSON.stringify(face)))
+    for (const {points} of near.faces) {
+      const center = points[0].map((_, i) => points.reduce((n,p) => n+p[i],0) / points.length)
+      for (const [x,y,z] of [...points, center]) {
+        const h = y - tile.sample(x,z).height
+        assert(h >= -1e-7 && h <= 0.12)
+      }
+    }
+  }
+})

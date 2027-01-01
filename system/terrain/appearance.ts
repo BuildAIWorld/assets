@@ -104,13 +104,13 @@ const groundSampleModel = landscapePart(
 )
 // Smooth bands in original plot space. No dependencies on weather, stock,
 // stream order or unrevealed neighbours. Explicit materials always win.
-function sandWeight(x: number, z: number) {
+function sandWeight(x: number, z: number, spread = 0.36) {
   const dry =
     0.58 * Math.sin(0.49 * x + 0.34 * z) +
     0.34 * Math.sin(0.82 * z - 0.17 * x) -
     0.22 * Math.cos(0.96 * x - 0.31 * z) +
     0.07 * Math.sin(2.24 * x + z)
-  const t = Math.max(0, Math.min(1, (dry - 0.24) / 0.36))
+  const t = Math.max(0, Math.min(1, (dry - 0.24) / spread))
   return t * t * (3 - 2 * t)
 }
 
@@ -130,4 +130,43 @@ export function groundPaint(style: Landscape | undefined, p: Parameters<typeof g
     i < 3 ? blend(c, state?.frost && !state.groundSnow ? frostTint(sand[i]!) : sand[i]!, dry) : c,
   )
   return { ...material, surface: dry >= 0.5 ? ('sand' as const) : ('grass' as const), colors }
+}
+
+// The atlas material is independent of relief. Leave the survey and island rules intact.
+export function atlasGround(land: Landscape | undefined, p: TerrainPlot) {
+  const state = land?.environment?.get(p.x + ',' + p.z)
+  const material = groundPaint(land, { ...p, elevation: 1 })
+  const base = material?.colors[0] ?? '#82b462'
+  if (p.prepared || material?.snow) return base
+  if (state?.slopeSnow) return '#e2edf0'
+  if (state?.surface || land?.ground || state?.wet || state?.frost) return base
+  return atlasTint(p.x, p.z)
+}
+
+// Continuous coordinates in the same dry regions as the ground material.
+// A wider transition keeps adjacent light and dark grass patches readable.
+function atlasTint(x: number, z: number) {
+  const dry = sandWeight(x, z, 0.5)
+  const meadow = blend('#579872', '#adca68', 0.5 + 0.5 * Math.cos(x * 0.56 - z * 0.35))
+  const ochre = 0.5 + 0.5 * Math.sin(x * 0.23 - z * 0.37)
+  return blend(meadow, blend('#eacd78', '#b77c53', ochre * 0.79), dry)
+}
+
+export function atlasGradient(land: Landscape | undefined, p: TerrainPlot) {
+  const state = land?.environment?.get(p.x + ',' + p.z)
+  if (
+    p.prepared ||
+    land?.ground ||
+    state?.surface ||
+    state?.wet ||
+    state?.frost ||
+    state?.slopeSnow ||
+    state?.groundSnow
+  )
+    return
+  const nw = atlasTint(p.x - 0.5, p.z - 0.5),
+    ne = atlasTint(p.x + 0.5, p.z - 0.5)
+  const sw = atlasTint(p.x - 0.5, p.z + 0.5),
+    se = atlasTint(p.x + 0.5, p.z + 0.5)
+  return [nw, ne, sw, se] as const
 }

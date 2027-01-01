@@ -5,7 +5,7 @@
 `drawTile` optionally accepts [Landscape](../terrain/appearance.ts). Keep existing drawing when a group is unavailable. Preserve ownership markers, selection, fog and draw order.
 
 - On revealed, unprepared plains at least 17 pixels wide, apply [tree shapes or colors](../resources/README.md) to wood icons. Use public ground colors. Show a rock with optional crystal only when ore remains.
-- [Mountain definitions](../terrain/README.md#mountains-on-revealed-plots) can color unprepared mountain tiles. Draw peaks and slope snow at widths of 17 pixels or more.
+- The legacy drawTile keeps the published mountain and snow symbols. Only [atlas.ts](atlas.ts) paints continuous relief. It does not call the mountain symbol or infer summits.
 - Draw [water and ice](../terrain/README.md#water-ice-and-snow) only for revealed water. At 17 pixels or more show waves and ice fragments. Smaller tiles use the aggregate color.
 
 [Parent guide](../README.md) · [Contributor instructions](../../AGENTS.md)
@@ -21,3 +21,9 @@ The atlasSymbols export in models.js provides 32-unit paths, fills and strokes f
 The tile renderer uses the same validated built-in mountain, ground and water defaults as local previews when no catalog is supplied. The detail threshold and ownership order are unchanged.
 
 At 17 pixels and above the built-in ore icon uses the same cyan tip as distant outcrops. Catalog rocks retain their palette and crystal setting. Draw the shaded side of the crown before the ownership overlay. Run the threshold, depletion and prepared-soil checks in [the asset tests](../../assets.test.mjs).
+
+## Continuous atlas
+
+[mapArt.js](../../mapArt.ts) exports drawAtlasTile, AtlasStyle and AtlasLayer. Supply a public terrain plot, tenure, catalog styles and a layer. The layer takes optional NW, NE, SW, SE projected rows in tile units, measured cornersDm in the same order, a known vertex sampler, water port and bank masks and an optional outlet side. No fetching or picking happens here.
+
+Natural shading, oblique relief, ink and contour views use the same material, inventory, ownership, preparation and shoreline evidence. [Canopies](canopy.ts) use stable locations and leave a clear mineral anchor. Explicit tree models retain their symbols. Below 17 CSS pixels omit details. Missing corners omit slope lighting and contours. Test thresholds, saddles, negative heights, legacy calls and channel direction with npm run check and npm run sdk:check.

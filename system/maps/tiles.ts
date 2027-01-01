@@ -1,3 +1,5 @@
+import { canopy } from './canopy.js'
+import type { AtlasStyle } from './atlas.js'
 import { cover, badge, type Tenure } from './markers.js'
 import { waterPaint, waterSymbol } from '../terrain/water.js'
 import { mountainPaint, mountainSymbol } from '../terrain/mountains.js'
@@ -36,6 +38,22 @@ export function drawTile(
   g.save()
   g.translate(a, b)
   g.scale(r, r)
+  drawSymbols(g, p, r, owned, style, land, waterStyle, slope)
+  g.restore()
+}
+
+export function drawSymbols(
+  g: CanvasRenderingContext2D,
+  p: TerrainPlot,
+  r: number,
+  owned: boolean | Tenure,
+  style: TreeAppearance,
+  land: Landscape | undefined,
+  waterStyle: ReturnType<typeof waterPaint>,
+  slope: ReturnType<typeof mountainPaint>,
+  mode?: AtlasStyle,
+  height = (_x: number, z: number) => z,
+) {
   const triangle = (x: number, y: number, w: number, h: number, color: string) => {
     g.fillStyle = color
     g.beginPath()
@@ -56,7 +74,7 @@ export function drawTile(
     for (let j = 0; j < 5; j++) g.fillRect(0.08 + 0.6 * hash(p.id, j), 0.14 + 0.16 * j, 0.2, 0.028)
   } else if (slope) {
     mountainSymbol(g, slope)
-  } else if (p.elevation >= 3) {
+  } else if (!mode && p.elevation >= 3) {
     triangle(0.38, 0.75, 0.28, 0.45, '#617a86')
     triangle(0.62, 0.78, 0.32, 0.6, '#446780')
     g.fillStyle = '#80a1af'
@@ -69,15 +87,29 @@ export function drawTile(
   } else {
     const selected = p.wood > 0 ? treeAt(style, p) : undefined
     const [trunk, , low, mid, , tip] = treePalette(style, 'map')
-    for (let i = 0; i < Math.min(6, Math.ceil(p.wood / 4)); i++) {
-      const x = 0.2 + 0.6 * hash(p.x + i, p.z),
-        z = 0.4 + 0.44 * hash(p.z - i, p.x)
+    const count = mode ? Math.min(7, Math.ceil(p.wood * 0.6)) : Math.min(6, Math.ceil(p.wood / 4))
+    for (let i = 0; i < count; i++) {
+      const seed = hash(p.x, p.z + i) * 10000
+      const slot = (i * 3 + Math.floor(hash(p.x, p.z) * 7)) % 7
+      const x = mode
+        ? 0.19 + (slot % 3) * 0.275 + hash(seed, 7) * 0.065
+        : 0.2 + 0.6 * hash(p.x + i, p.z)
+      const z = height(
+        x,
+        mode
+          ? 0.395 + Math.floor(slot / 3) * 0.215 + hash(seed, 3) * 0.064
+          : 0.4 + 0.44 * hash(p.z - i, p.x),
+      )
       g.fillStyle = '#133f425c'
       g.beginPath()
       g.ellipse(x + 0.04, z, 0.14, 0.053, 0, 0, Math.PI * 2)
       g.fill()
       if (selected) {
         drawTreeSymbol(g, selected.model, x, z)
+        continue
+      }
+      if (mode) {
+        canopy(g, mode, x, z, seed, low, mid, tip, z - height(x, 0))
         continue
       }
       g.fillStyle = trunk
@@ -94,8 +126,31 @@ export function drawTile(
       g.lineTo(x + 0.015, z)
       g.fill()
     }
+    g.save()
+    g.translate(0, height(0.74, 0.82) - 0.82)
+    if (mode) {
+      g.translate(0.74, 0.82)
+      g.scale(0.64, 0.64)
+      g.translate(-0.74, -0.82)
+    }
     const rock = p.ore > 0 && rockAt(land, p)
-    if (p.ore > 0 && !rock) {
+    if (mode && p.ore > 0 && !rock) {
+      g.beginPath()
+      g.moveTo(0.54, 0.81)
+      g.lineTo(0.6, 0.65)
+      g.lineTo(0.77, 0.59)
+      g.lineTo(0.92, 0.73)
+      g.lineTo(0.86, 0.86)
+      g.lineTo(0.67, 0.88)
+      g.closePath()
+      g.fillStyle = '#375468'
+      g.fill()
+      g.lineWidth = 0.027
+      g.strokeStyle = '#e6efd4'
+      g.stroke()
+      triangle(0.69, 0.79, 0.077, 0.145, '#26c4d4')
+      triangle(0.77, 0.715, 0.047, 0.1, '#aefbeb')
+    } else if (p.ore > 0 && !rock) {
       // Same silhouette and mineral colors as the built-in distant outcrop.
       triangle(0.73, 0.853, 0.198, 0.166, '#42506a')
       triangle(0.677, 0.827, 0.107, 0.132, '#98a4ad')
@@ -120,7 +175,9 @@ export function drawTile(
         )
       }
     }
+    g.restore()
   }
+  if (mode) return
   if (typeof owned === 'string') {
     if (owned === 'mine' || owned === 'owned') {
       g.lineWidth = 1.5 / r
@@ -132,5 +189,4 @@ export function drawTile(
     g.fillStyle = '#ffe6b3'
     g.fillRect(0.06, 0.06, 0.11, 0.11)
   }
-  g.restore()
 }

@@ -114,6 +114,7 @@ export function drawPeak(
   if (top > 0) g.face(base, snow?.[1] ?? colors[3])
 }
 
+// Compatibility for drawTile only. The continuous atlas never requests a peak.
 export function mountainSymbol(g: CanvasRenderingContext2D, s: Slope) {
   const { colors, model, snow } = s
   function peak(x: number, y: number, w: number, h: number) {

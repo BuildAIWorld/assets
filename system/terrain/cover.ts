@@ -68,7 +68,7 @@ export function surfacePalette(plot: SurveyPlot, grass: Ground, rock: Rock) {
   return { color, snow }
 }
 
-// A split ledge is embedded in the slope, with the long axis along the contour.
+// Shore gravel on water and lowland plots.
 function slab(
   g: Brush,
   sample: Sample,
@@ -79,7 +79,6 @@ function slab(
   h: number,
   color: string,
   cap: string,
-  layered: boolean,
 ) {
   const c = Math.cos(angle),
     s = Math.sin(angle)
@@ -100,22 +99,41 @@ function slab(
       z + (Z - z) * 0.72 + 0.11 * w * c,
     ])
   }
-  const ledge = rim.map(
-    ([a, b, c], j): Point => [
-      a + (foot[j]![0] - a) * 0.34,
-      b - 0.37 * (b - foot[j]![1]),
-      c + (foot[j]![2] - c) * 0.34,
-    ],
-  )
   for (let j = 0; j < 6; j++) {
     const k = (j + 1) % 6
     const light = 0.74 + 0.19 * Math.sin(j + angle)
-    if (layered) {
-      g.face([foot[j]!, foot[k]!, ledge[k]!, ledge[j]!], color, light * 0.85)
-      g.face([ledge[j]!, ledge[k]!, rim[k]!, rim[j]!], color, light + 0.17)
-    } else g.face([foot[j]!, foot[k]!, rim[k]!, rim[j]!], color, light)
+    g.face([foot[j]!, foot[k]!, rim[k]!, rim[j]!], color, light)
     g.face([rim[j]!, rim[k]!, [x, y + h * 1.16, z]], cap, light + 0.24)
   }
+}
+
+// Keep each chip inside a single sampled triangle. Interpolation then bounds the
+// clearance of the whole face, even at sharp ridges and cut banks.
+function scree(g: Brush, sample: Sample, x: number, z: number, seed: number, ink: string) {
+  const u = Math.floor(x),
+    v = Math.floor(z)
+  const offset = x - u + z - v > 1 ? 0.71 : 0.29
+  x = u + offset + (x - u - 0.5) * 0.08
+  z = v + offset + (z - v - 0.5) * 0.08
+  const { height, dx, dz, depth } = sample(x, z)
+  if (depth > 0.02) return
+  const angle = Math.atan2(dz, dx) + Math.PI / 2 + 0.42 * (seed - 0.5)
+  const radius = 0.085 + 0.145 * seed
+  const point = (along: number, across: number, rise: number): Point => {
+    const a = radius * (along * Math.cos(angle) - across * Math.sin(angle))
+    const b = radius * (along * Math.sin(angle) + across * Math.cos(angle))
+    return [x + a, height + a * dx + b * dz + rise, z + b]
+  }
+  const tip = point(-0.14, 0.04, 0.025 + 0.08 * seed * seed)
+  const rim = [
+    point(-1, 0, 0),
+    point(-0.2, -0.56, 0),
+    point(0.94, -0.12, 0),
+    point(0.48, 0.45, 0),
+    point(-0.5, 0.39, 0),
+  ]
+  for (let j = 0; j < rim.length; j++)
+    g.face([rim[j]!, rim[(j + 1) % rim.length]!, tip], ink, 0.83 + 0.17 * Math.cos(j + angle))
 }
 
 function foliage(
@@ -179,7 +197,7 @@ export function drawCover(
   const rand = randomSource(hash(p.x, p.z) * 4294967295)
   const { snow } = surfacePalette(p, grass, rock)
   const meadow = grass?.surface === 'grass' && !grass.snow
-  const count = p.terrain <= 0 ? 238 : rock ? 123 : 154
+  const count = p.terrain <= 0 ? 238 : rock ? 28 : 154
   for (let i = 0; i < count; i++) {
     const x = rand() * 15.4 - 7.7,
       z = rand() * 15.4 - 7.7,
@@ -195,7 +213,11 @@ export function drawCover(
     const steep = Math.hypot(v.dx, v.dz)
     const margin = 7.96 - Math.max(Math.abs(x), Math.abs(z))
     const frost = snow(y + datum, steep, seed)
-    if (v.bank > -1.44) {
+    if (rock) {
+      if (steep < 0.28 && seed < 0.46) continue
+      const color = rock.snow && frost > 0.45 ? rock.snow[1] : rock.colors[i % 3]!
+      scree(g, sample, x, z, seed, color)
+    } else if (v.bank > -1.44) {
       if (seed < 0.25 && v.depth < 0.03 && !grass?.snow) {
         foliage(g, x, y, z, angle, 0.65 + seed, '#92a443', far, true)
       } else {
@@ -210,26 +232,8 @@ export function drawCover(
           width * 0.54,
           blend('#455255', '#847969', seed),
           v.depth > 0 ? '#52666a' : '#a89a82',
-          false,
         )
       }
-    } else if (rock && (steep > 0.28 || seed > 0.58)) {
-      if (i % 3 && (steep < 0.38 || band < 0.58)) continue
-      const w = Math.min(margin, 0.21 + seed ** 2 * (steep > 0.37 ? 2.72 : 1.25))
-      const color = rock.colors[i % 3]!
-      const cap = rock.snow && frost > 0.45 ? rock.snow[1] : blend(color, rock.colors[3], 0.32)
-      slab(
-        g,
-        sample,
-        x,
-        z,
-        Math.atan2(v.dz, v.dx) + Math.PI / 2 + 0.16 * Math.sin(angle),
-        w,
-        w * (0.19 + 0.29 * Math.min(1, steep)),
-        color,
-        cap,
-        !far && w > 0.46,
-      )
     } else if (meadow && frost < 0.32 && v.depth === 0) {
       const reed = v.bank > -2.18
       const height = (reed ? 0.53 : 0.13 + 0.2 * band) * (0.75 + seed * 0.72) * (grass?.height ?? 1)
@@ -250,7 +254,7 @@ export function drawCover(
           bloom(g, x, y, z, height + 0.06, petal)
         }
       }
-    } else if (!far && !rock && grass?.surface === 'sand' && !grass.snow) {
+    } else if (!far && grass?.surface === 'sand' && !grass.snow) {
       const u = Math.min(margin, 0.2 + 0.51 * seed),
         v = 0.15 * Math.cos(0.4 * a + 0.37 * b)
       const point = (dx: number, dz: number): Point => [
